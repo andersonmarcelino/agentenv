@@ -20,8 +20,9 @@ fi
 
 # Joplin: the joplin-mcp already running in the homelab
 if [ -n "${JOPLIN_MCP_URL:-}" ]; then
-  if [ -n "${JOPLIN_MCP_AUTH:-}" ]; then
-    readd joplin -t http joplin "$JOPLIN_MCP_URL" -H "Authorization: ${JOPLIN_MCP_AUTH}"
+  if [ -n "${JOPLIN_MCP_HEADER:-}" ]; then
+    # full header line, e.g. "x-api-key: <key>" or "Authorization: Bearer <token>"
+    readd joplin -t http joplin "$JOPLIN_MCP_URL" -H "${JOPLIN_MCP_HEADER}"
   else
     readd joplin -t http joplin "$JOPLIN_MCP_URL"
   fi

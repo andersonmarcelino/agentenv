@@ -32,12 +32,20 @@ cd /serve && docker compose up -d joplin-mcp mcp-proxy mcp-tailscale
 
 ## 2. Fill in agentenv's .env
 
-Check the `mcp-proxy` `Caddyfile` for the port it listens on and whether it requires
-a token:
+The `mcp-proxy` Caddy listens on `:8080` and only lets requests through with the
+`x-api-key` header set to `MCP_API_KEY` (from `mcp-proxy.env`):
 
 ```
-JOPLIN_MCP_URL=http://joplin-mcp:<port>/mcp
-JOPLIN_MCP_AUTH="Bearer <token>"     # if Caddy requires it
+JOPLIN_MCP_URL=http://joplin-mcp:8080/mcp
+JOPLIN_MCP_HEADER="x-api-key: <MCP_API_KEY>"
+```
+
+Test from the devbox (expects HTTP 200 and a JSON-RPC answer):
+
+```bash
+docker exec agentenv-devbox sh -c 'curl -s -i "$JOPLIN_MCP_URL" -H "$JOPLIN_MCP_HEADER" \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"0\"}}}" | head -20'
 ```
 
 ```bash
