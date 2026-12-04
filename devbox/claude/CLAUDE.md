@@ -155,13 +155,13 @@ Framework, run in batchmode with `-runTests`), and keep MonoBehaviours thin.
 
 ### Tasks in Joplin
 
-Tasks start and end in Anderson's Joplin (the claude.ai connector **Fairy-panga MCP**,
-`joplin-task` skill): you
+Tasks start and end in Anderson's Joplin (`joplin-task` skill; use the `joplin` MCP
+when it is configured, otherwise the claude.ai connector **Fairy-panga MCP**): you
 read the task from its note in `**Pŕoximas Tarefas` or `*Projetos`, and when you
 finish you append what was done, how to test it and screenshots to **that same note**,
 then wait for his merge approval there. In Joplin you only read and edit: **never
-create notes**, and edit only the note the task came from, only at the end. Shrink
-screenshots with `evidence-shrink` before attaching.
+create notes**, and edit only the note the task came from, only at the end. Attach
+screenshots with `prepare_upload` (the skill explains how).
 
 ## Limits
 

@@ -14,8 +14,11 @@ Leave `JOPLIN_MCP_URL` empty in `.env` in this case.
 
 ## Alternative: direct connection inside the homelab
 
-Use this only if you want the agent to reach `joplin-mcp` without going through the
-claude.ai connector. The devbox and `joplin-mcp` share a dedicated Docker network,
+Use this when the claude.ai connector lags behind the server: sessions can receive a
+cached, older tool list (seen when `prepare_upload` was added; the connector settings
+page listed it, sessions did not). The direct connection always gets the server's
+current tools, and the agent prefers it when both exist. It also makes the URLs that
+`prepare_upload` returns reachable as `http://joplin-mcp:8080/...`. The devbox and `joplin-mcp` share a dedicated Docker network,
 `agentenv-joplin`; the devbox does **not** join the homelab's `default` network, so it
 cannot see postgres, nextcloud etc.
 
