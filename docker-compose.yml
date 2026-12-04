@@ -116,11 +116,15 @@ services:
     image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
     container_name: agentenv-android
     restart: always
-    # The image's start-up loses the root line of /etc/passwd, so after a host reboot
-    # (same container restarted) sudo breaks, the image's `sudo chown 1300:1301
-    # /dev/kvm` fails and the emulator never starts. Start as root instead: restore
-    # the root entry if missing, hand /dev/kvm to the emulator user, clear lock files
-    # left by the unclean shutdown, then run the image's start script as androidusr.
+    # After a host reboot Docker restarts this same container, with leftovers from
+    # the unclean shutdown that stop the emulator from starting:
+    #   - the image's start-up loses the root line of /etc/passwd, so sudo breaks
+    #     and the image's `sudo chown 1300:1301 /dev/kvm` fails;
+    #   - the emulator's *.lock files ("another instance is running");
+    #   - the X server's /tmp/.X0-lock and socket, so the virtual display :0
+    #     never comes up and the emulator fails with the Qt "xcb" error.
+    # Start as root, clean all of that, hand /dev/kvm to the emulator user, then
+    # run the image's start script as androidusr.
     user: "0"
     entrypoint:
       - /bin/sh
@@ -129,6 +133,7 @@ services:
         grep -q '^root:' /etc/passwd || sed -i '1i root:x:0:0:root:/root:/bin/bash' /etc/passwd
         chown 1300:1301 /dev/kvm
         rm -f /home/androidusr/emulator/*.lock
+        rm -f /tmp/.X*-lock /tmp/.X11-unix/X*
         exec runuser -u androidusr -- env HOME=/home/androidusr USER=androidusr LOGNAME=androidusr \
           /home/androidusr/docker-android/mixins/scripts/run.sh
     devices:
