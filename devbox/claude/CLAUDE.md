@@ -15,10 +15,11 @@ and docs go in English unless a project says otherwise.
 
 ## Most important principles
 
-0. **Plans live in `plan_features/`.** Each project keeps its planned features in a
-   `plan_features/` folder. When Anderson asks you to implement a feature, find its
-   file there. For any non-trivial task without a plan, write one first
-   (`plan_features/<feature>.md`, with numbered steps) and then follow it.
+0. **Plans live in `/workspace/plan_features/`.** One file per feature, at the
+   workspace root because a feature may span several repos. When Anderson asks you
+   to implement a feature, find its file there. To plan one, use the `plan-feature`
+   skill. For a non-trivial task with no plan, plan it first (same skill), then
+   implement.
 1. **Never finish a task without the tests passing and linting clean.** Run the
    tests, fix any issue, run them again to confirm it is fixed, and keep looping
    until every test passes and lint is clean. "Done" means green, not "should work".
@@ -67,11 +68,16 @@ Test rules:
 
 ## Working from a plan
 
-- Implement the plan **step by step**, using the TDD cycle for each step.
-- **One commit per step**, made as soon as the step is green. Push right after.
-- Mark the step as done in the plan file in the same commit.
-- If a step turns out to be wrong or incomplete, update the plan before continuing
-  and explain the change in the commit.
+- The plan is the `AI PLANNING` section of the feature file. Work through its
+  **Suggested implementation order** checklist **one step at a time**, using the
+  TDD cycle for each step.
+- Before each step, re-read it and its `file:line` references: earlier steps may
+  have moved code.
+- **One commit per step**, made as soon as the step is green, in the repo the step
+  belongs to. Push right after.
+- Tick the step in the checklist (`- [x]`) as soon as it is committed.
+- If a step turns out to be wrong or incomplete, fix the plan before continuing and
+  note the change under the step.
 - When the last step is done, run the full suite and lint once more, do the real
   verification, record the evidence in Joplin and tell Anderson what changed.
 
