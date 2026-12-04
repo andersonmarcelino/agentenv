@@ -35,6 +35,11 @@ chmod 700 "$DATA/ssh"
 mkdir -p secrets && chmod 700 secrets
 echo "data in $DATA"
 
+if ! docker volume inspect agentenv-android-data >/dev/null 2>&1; then
+  docker volume create agentenv-android-data >/dev/null
+  echo "agentenv-android-data volume created"
+fi
+
 if ! docker network inspect agentenv-joplin >/dev/null 2>&1; then
   docker network create agentenv-joplin >/dev/null
   echo "agentenv-joplin network created"

@@ -146,8 +146,11 @@ services:
     #           capabilities: [gpu, compute, graphics, utility, display]
 
 volumes:
+  # created by host/setup.sh, so it belongs to no compose project and the same
+  # volume is used standalone or included in the main compose
   android-data:
-    name: agentenv-android-data   # fixed name: same volume standalone or included
+    name: agentenv-android-data
+    external: true
 
 networks:
   agentnet:
