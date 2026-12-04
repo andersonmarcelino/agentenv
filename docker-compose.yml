@@ -116,21 +116,21 @@ services:
     image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
     container_name: agentenv-android
     restart: always
-    # Right after a host reboot the container can start before /dev/kvm is ready, and
-    # the image's own `sudo chown 1300:1301 /dev/kvm` fails, so the emulator never
-    # starts. Retry that chown until it works (up to 5 min), clear lock files left by
-    # the unclean shutdown, then run the image's start script.
+    # The image's start-up loses the root line of /etc/passwd, so after a host reboot
+    # (same container restarted) sudo breaks, the image's `sudo chown 1300:1301
+    # /dev/kvm` fails and the emulator never starts. Start as root instead: restore
+    # the root entry if missing, hand /dev/kvm to the emulator user, clear lock files
+    # left by the unclean shutdown, then run the image's start script as androidusr.
+    user: "0"
     entrypoint:
       - /bin/sh
       - -c
       - |
-        i=0
-        until [ -e /dev/kvm ] && sudo -n chown 1300:1301 /dev/kvm 2>/dev/null; do
-          i=$$((i+1)); [ $$i -ge 60 ] && { echo "agentenv: /dev/kvm still not usable"; break; }
-          echo "agentenv: waiting for /dev/kvm ($$i)"; sleep 5
-        done
+        grep -q '^root:' /etc/passwd || sed -i '1i root:x:0:0:root:/root:/bin/bash' /etc/passwd
+        chown 1300:1301 /dev/kvm
         rm -f /home/androidusr/emulator/*.lock
-        exec /home/androidusr/docker-android/mixins/scripts/run.sh
+        exec runuser -u androidusr -- env HOME=/home/androidusr USER=androidusr LOGNAME=androidusr \
+          /home/androidusr/docker-android/mixins/scripts/run.sh
     devices:
       - /dev/kvm
     # host's kvm group, so the emulator user can open /dev/kvm (root:kvm 660)
