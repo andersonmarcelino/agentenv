@@ -22,8 +22,14 @@ display:
 6. Optional: `UNITY_EMAIL` and `UNITY_PASSWORD` in `.env`, used as a fallback when the
    `.ulf` is missing.
 
-`unity-build` mounts the `.ulf` into the container and uses a fixed `machine-id`,
-stored in `/workspace/.unity/machine-id`, so Unity always sees the "same machine".
+Unity only accepts the license on the machine it was activated on. A `.ulf` activated
+on Linux records that machine's `/etc/machine-id` in
+`<MachineBindings><Binding Key="1" Value="..."/>`; `unity-build` reads it from the
+license, writes it to `/workspace/.unity/machine-id` and mounts that file as the build
+container's `/etc/machine-id`, so Unity sees the machine the license belongs to.
+Activate the license on a **Linux** machine: a `.ulf` from Windows or macOS has no
+Linux machine-id to reuse, and the build will likely fail with
+`No valid Unity Editor license found`.
 
 ## Building
 

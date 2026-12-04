@@ -24,10 +24,24 @@ if [ ! -f "$proj/Assets/Editor/AgentBuild.cs" ]; then
   echo "[unity-build] copied Assets/Editor/AgentBuild.cs into the project"
 fi
 
-# stable machine-id: Unity ties activation to the "machine"
+# machine-id: Unity only accepts the license on the machine it was activated on.
+# A .ulf activated on Linux records that machine's /etc/machine-id in
+# <MachineBindings><Binding Key="1" .../>, so use it as the container's machine-id.
 state=/workspace/.unity
 mkdir -p "$state/cache"
-[ -s "$state/machine-id" ] || cat /proc/sys/kernel/random/uuid | tr -d '-' > "$state/machine-id"
+ulf_id=""
+if [ -s /secrets/Unity_lic.ulf ]; then
+  ulf_id=$(sed -n 's/.*<Binding Key="1" Value="\([0-9a-f]\{32\}\)".*/\1/p' /secrets/Unity_lic.ulf | head -1)
+fi
+if [ -n "$ulf_id" ]; then
+  echo "$ulf_id" > "$state/machine-id"
+  echo "[unity-build] machine-id from the license: ${ulf_id:0:8}..."
+elif [ ! -s "$state/machine-id" ]; then
+  # no Linux machine binding in the license (e.g. activated on Windows/macOS):
+  # fall back to a stable random id, which the license may reject
+  cat /proc/sys/kernel/random/uuid | tr -d '-' > "$state/machine-id"
+  echo "[unity-build] WARNING: no Linux machine-id in the license; using a random one (see docs/unity.md)"
+fi
 
 lic_args=()
 auth=()
