@@ -61,7 +61,7 @@ services:
       joplin:
 
   browser:
-    image: lscr.io/linuxserver/chromium:latest
+    image: linuxserver/chromium:latest   # Docker Hub mirror of lscr.io/ghcr.io
     container_name: agentenv-browser
     restart: always
     shm_size: "1gb"
