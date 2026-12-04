@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
-# Diagnóstico rápido do devbox. Uso (no host):
+# Quick devbox health check. Usage (on the host):
 #   docker exec agentenv-devbox agentenv-status
 ok()  { printf '  \033[32mOK\033[0m   %s\n' "$*"; }
-bad() { printf '  \033[31mFALHA\033[0m %s\n' "$*"; }
+bad() { printf '  \033[31mFAIL\033[0m %s\n' "$*"; }
 
 echo "agentenv - status"
-docker info >/dev/null 2>&1 && ok "dockerd interno ($(docker ps -q | wc -l) containers rodando)" || bad "dockerd interno"
+docker info >/dev/null 2>&1 && ok "inner dockerd ($(docker ps -q | wc -l) containers running)" || bad "inner dockerd"
 
-if tailscale status >/dev/null 2>&1; then ok "tailscale $(tailscale ip -4 | head -1) (${TS_HOSTNAME:-agentenv})"; else bad "tailscale (opcional)"; fi
+if tailscale status >/dev/null 2>&1; then ok "tailscale $(tailscale ip -4 | head -1) (${TS_HOSTNAME:-agentenv})"; else bad "tailscale (optional)"; fi
 
 CREDS="${CLAUDE_CONFIG_DIR:-/home/agent/.claude}/.credentials.json"
-[ -s "$CREDS" ] && ok "claude com login" || bad "claude sem login (attach no tmux e rode /login)"
-runuser -u agent -- tmux has-session -t claude 2>/dev/null && ok "sessão tmux 'claude'" || bad "sessão tmux 'claude'"
+[ -s "$CREDS" ] && ok "claude logged in" || bad "claude not logged in (attach to tmux and run /login)"
+runuser -u agent -- tmux has-session -t claude 2>/dev/null && ok "tmux session 'claude'" || bad "tmux session 'claude'"
 
 if [ -n "${BROWSER_IP:-}" ]; then
   curl -fs "http://${BROWSER_IP}:${BROWSER_CDP_PORT:-9223}/json/version" >/dev/null && ok "browser CDP ${BROWSER_IP}:${BROWSER_CDP_PORT:-9223}" || bad "browser CDP"
 fi
 if [ -n "${ANDROID_IP:-}" ]; then
-  runuser -u agent -- adb devices 2>/dev/null | grep -q "${ANDROID_IP}:5555.*device$" && ok "emulador via adb" || bad "emulador via adb (pode estar bootando)"
+  runuser -u agent -- adb devices 2>/dev/null | grep -q "${ANDROID_IP}:5555.*device$" && ok "emulator via adb" || bad "emulator via adb (may still be booting)"
 fi
 
 GIT_HOST="${GIT_HOST:-homelab.andersonmarcelino.com.br}"
 if runuser -u agent -- ssh -o BatchMode=yes -o ConnectTimeout=5 "$GIT_HOST" list-repos >/dev/null 2>&1; then
   ok "git server ($GIT_HOST)"
 else
-  bad "git server ($GIT_HOST): instale a chave abaixo com host/git/install-agent-key.sh"
+  bad "git server ($GIT_HOST): install the key below with host/git/install-agent-key.sh"
 fi
 echo
-echo "Chave SSH pública do agente:"
+echo "Agent SSH public key:"
 cat /home/agent/.ssh/id_ed25519.pub 2>/dev/null

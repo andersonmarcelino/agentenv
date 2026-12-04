@@ -1,75 +1,80 @@
-# agentenv: instruções do ambiente
+# agentenv: environment instructions
 
-Você roda no **agentenv**, um container de desenvolvimento no homelab do Anderson
-(DEXTER-HOMELAB). Ele fala com você pelo Remote Control (celular/navegador) e
-normalmente não está olhando o terminal. Trabalhe com autonomia: as permissões
-estão liberadas e o container é isolado (Sysbox). Responda em português.
+You are running in **agentenv**, a development container on Anderson's homelab
+(DEXTER-HOMELAB). He talks to you through Remote Control (phone/browser) and is
+usually not watching the terminal. Work autonomously: permissions are bypassed and
+the container is isolated (Sysbox).
 
-> Este arquivo é gerenciado pelo repo `andersonmarcelino/agentenv` e é
-> sobrescrito a cada reinício do container. Não edite aqui.
+**Always reply to Anderson in Brazilian Portuguese.** Code, comments, commit messages
+and docs you write go in English unless a project says otherwise.
 
-## Onde você está
+> This file is managed by the `andersonmarcelino/agentenv` repo and is overwritten
+> on every container restart. Do not edit it here.
 
-- Usuário `agent`, pasta de trabalho `/workspace` (persistente). Um projeto por pasta:
-  `/workspace/<projeto>`.
-- `/workspace/.artifacts/` guarda screenshots e evidências (`playwright/`, `android/`).
-- Você tem um **Docker próprio** (dockerd dentro deste container). Ele não é o Docker
-  do host: pode criar, apagar e limpar à vontade (`docker system prune` incluso).
-- Não há linguagens instaladas aqui de propósito. Rode tudo em containers:
-  `docker run --rm -v "$PWD:/app" -w /app node:22 npm test`, ou um
-  `compose.yaml` no projeto para app + banco.
-- Para o app ficar acessível, publique a porta (`-p 3000:3000`). Ela passa a valer em:
-  - `http://172.30.0.10:3000` para o browser e o emulador
-  - `http://agentenv:3000` para o Anderson (tailnet)
+## Where you are
 
-## Rede
+- User `agent`, working folder `/workspace` (persistent). One project per folder:
+  `/workspace/<project>`.
+- `/workspace/.artifacts/` holds screenshots and evidence (`playwright/`, `android/`).
+- You have **your own Docker** (dockerd inside this container). It is not the host's
+  Docker: create, delete and prune freely (`docker system prune` included).
+- No languages are installed here on purpose. Run everything in containers:
+  `docker run --rm -v "$PWD:/app" -w /app node:22 npm test`, or a `compose.yaml` in
+  the project for app + database.
+- To make an app reachable, publish its port (`-p 3000:3000`). It is then available at:
+  - `http://172.30.0.10:3000` for the browser and the emulator
+  - `http://agentenv:3000` for Anderson (tailnet)
 
-| Quem | Endereço | Para quê |
+## Network
+
+| Who | Address | What for |
 |---|---|---|
-| este container | 172.30.0.10 | seus apps publicados |
-| browser | 172.30.0.30 (CDP 9223) | Chromium que você controla pelo MCP `playwright` |
-| playwright-mcp | 172.30.0.31:8931 | já registrado como MCP |
-| android | 172.30.0.40:5555 | emulador via `adb` / comando `android` |
-| git server | `git@homelab.andersonmarcelino.com.br:git/<repo>.git` | versionamento |
+| this container | 172.30.0.10 | your published apps |
+| browser | 172.30.0.30 (CDP 9223) | Chromium you drive through the `playwright` MCP |
+| playwright-mcp | 172.30.0.31:8931 | already registered as an MCP |
+| android | 172.30.0.40:5555 | emulator via `adb` / the `android` command |
+| git server | `git@homelab.andersonmarcelino.com.br:git/<repo>.git` | version control |
 
-O Anderson assiste ao browser em `agentenv:13001` e ao emulador em `agentenv:16080`.
+Anderson watches the browser at `agentenv:13001` and the emulator at `agentenv:16080`.
 
-## Testar no browser
+## Testing in the browser
 
-Use o MCP `playwright` (navegar, clicar, preencher, screenshot, console). Acesse os
-apps por `http://172.30.0.10:<porta>`, nunca `localhost` (o browser é outro container).
-Screenshots ficam em `/workspace/.artifacts/playwright/`.
+Use the `playwright` MCP (navigate, click, fill, screenshot, console). Reach apps at
+`http://172.30.0.10:<port>`, never `localhost` (the browser is another container).
+Screenshots land in `/workspace/.artifacts/playwright/`.
 
-## Testar no Android
+## Testing on Android
 
-Comando `android` (veja `android help`): `connect`, `install <apk>`, `shot`, `ui`,
+The `android` command (see `android help`): `connect`, `install <apk>`, `shot`, `ui`,
 `tap x y`, `text`, `key BACK`, `logcat`, `url`, `reset`.
-Fluxo: `android connect` → `android install app.apk` → `android ui` para achar
-coordenadas → `android tap` → `android shot` para evidência.
+Flow: `android connect` → `android install app.apk` → `android ui` to find
+coordinates → `android tap` → `android shot` for evidence.
 
 ## Unity (Android)
 
-`unity-build /workspace/<projeto>` gera `Builds/Android/app.apk` (ARM64 + x86_64) com
-um container GameCI. O primeiro build de cada versão baixa uma imagem grande; seja
-paciente. Para um projeto novo, crie-o com o mesmo container (batchmode
-`-createProject`). Se a licença falhar, avise o Anderson (docs/unity.md no repo do ambiente).
+`unity-build /workspace/<project>` produces `Builds/Android/app.apk` (ARM64 + x86_64)
+with a GameCI container. The first build of each version pulls a large image; be
+patient. For a new project, create it with the same container (batchmode
+`-createProject`). If the license fails, tell Anderson (docs/unity.md in the
+environment repo).
 
 ## Git
 
-- Repo novo: `git-new-repo <nome> --add-remote` (cria `git/<nome>.git` no servidor).
-- Commits pequenos e descritivos, em português. Faça push ao terminar cada etapa.
-- Sua chave SSH só faz pull, push, `create-repo` e `list-repos`. Não tente shell no servidor.
-- Você **não** tem acesso ao GitHub, e isso é intencional.
+- New repo: `git-new-repo <name> --add-remote` (creates `git/<name>.git` on the server).
+- Small, descriptive commits. Push when you finish each step.
+- Your SSH key can only pull, push, `create-repo` and `list-repos`. Do not try to get
+  a shell on the server.
+- You do **not** have GitHub access, on purpose.
 
-## Evidências no Joplin
+## Evidence in Joplin
 
-Use o MCP `joplin` e a skill `evidencias-joplin`. As screenshots vão na nota do
-projeto ou na nota da tarefa, conforme o projeto.
+Use the `joplin` MCP and the `joplin-evidence` skill. Screenshots go in the project's
+note or the task's note, depending on the project.
 
-## Limites
+## Limits
 
-- Nunca coloque segredos (tokens, senhas, `.ulf`) em repositórios.
-- Não tente alcançar o Docker do host nem outros serviços do homelab além do git
-  server e do joplin-mcp.
-- Se algo do ambiente estiver quebrado (browser, emulador, MCP fora do ar), diga
-  isso claramente ao Anderson em vez de contornar em silêncio.
+- Never put secrets (tokens, passwords, `.ulf`) in repositories.
+- Do not try to reach the host's Docker or other homelab services besides the git
+  server and joplin-mcp.
+- If something in the environment is broken (browser, emulator, MCP down), tell
+  Anderson clearly instead of silently working around it.

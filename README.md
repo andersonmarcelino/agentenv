@@ -1,159 +1,160 @@
 # agentenv
 
-Ambiente de desenvolvimento **agêntico** que roda 24/7 no homelab. O Claude Code fica
-num container isolado, sobe os próprios serviços (bancos, apps, builds Unity) num
-Docker interno, testa no browser e no emulador Android, versiona no git server do
-homelab e registra evidências no Joplin. A interação é pelo **Remote Control**
-(app do Claude ou claude.ai/code).
+An **agentic** development environment that runs 24/7 on the homelab. Claude Code
+lives in an isolated container, starts its own services (databases, apps, Unity
+builds) on an inner Docker, tests in a browser and an Android emulator, versions code
+on the homelab git server and records evidence in Joplin. You interact with it
+through **Remote Control** (the Claude app or claude.ai/code).
 
-Irmão do [devenv](https://github.com/andersonmarcelino/devenv), que é o ambiente
-interativo. Este aqui é para o agente.
+Sibling of [devenv](https://github.com/andersonmarcelino/devenv), which is the
+interactive environment. This one is for the agent.
 
 ```
-docker-compose.yml  (rede agentnet 172.30.0.0/24, nada publicado no host)
-├── devbox          .10  runtime sysbox-runc
-│   ├── Claude Code em `claude remote-control` (tmux, reinício automático)
-│   ├── dockerd interno → tudo que o agente sobe (bancos, apps, GameCI)
-│   ├── tailscale (userspace) → agentenv:<porta> na sua tailnet
-│   └── adb, git, ssh (chave restrita), ripgrep, jq
-├── browser         .30  Chromium + interface web + CDP (sidecar browser-cdp)
-├── playwright-mcp  .31  MCP que controla o browser via CDP
-└── android         .40  emulador Android (KVM) + noVNC + adb
+docker-compose.yml  (agentnet network 172.30.0.0/24, nothing published on the host)
+├── devbox          .10  sysbox-runc runtime
+│   ├── Claude Code in `claude remote-control` (tmux, auto restart)
+│   ├── inner dockerd → everything the agent starts (databases, apps, GameCI)
+│   ├── tailscale (userspace) → agentenv:<port> on your tailnet
+│   └── adb, git, ssh (restricted key), ripgrep, jq
+├── browser         .30  Chromium + web UI + CDP (browser-cdp sidecar)
+├── playwright-mcp  .31  MCP that drives the browser over CDP
+└── android         .40  Android emulator (KVM) + noVNC + adb
 ```
 
-## Por que assim
+## Why this design
 
-- **Sysbox** em vez de `docker:dind --privileged` ou socket do host: o agente tem um
-  Docker de verdade sem virar root no host. O `dockerd` roda dentro do devbox e só
-  escuta no socket local, sem API Docker exposta na rede.
-- **Container pai mínimo**: Debian slim, sem linguagens. Node, Python, .NET, Unity
-  e afins rodam em sub-containers.
-- **Browser e emulador fora do Sysbox**: precisam de KVM e (opcionalmente) GPU, que o
-  Sysbox não repassa bem. São infraestrutura fixa: o agente usa, mas não reconfigura.
-- **Git com chave restrita**: a chave do agente no usuário `git` só faz pull, push,
-  `create-repo` e `list-repos` (`host/git/agent-gate`).
-- **Sem credenciais do GitHub no agente**: ele não altera o próprio ambiente.
+- **Sysbox** instead of `docker:dind --privileged` or the host socket: the agent gets
+  a real Docker without becoming root on the host. `dockerd` runs inside the devbox
+  and only listens on the local socket, so no Docker API is exposed on the network.
+- **Minimal parent container**: Debian slim, no languages. Node, Python, .NET, Unity
+  and the like run in sub-containers.
+- **Browser and emulator outside Sysbox**: they need KVM and (optionally) a GPU, which
+  Sysbox does not pass through well. They are fixed infrastructure: the agent uses
+  them but cannot reconfigure them.
+- **Git with a restricted key**: the agent's key on the `git` user can only pull,
+  push, `create-repo` and `list-repos` (`host/git/agent-gate`).
+- **No GitHub credentials for the agent**: it cannot change its own environment.
 
-## Instalação
+## Installation
 
-Pré-requisitos no host: Debian 12, Docker com Compose v2.20+, `/dev/kvm`.
+Host prerequisites: Debian 12, Docker with Compose v2.20+, `/dev/kvm`.
 
-### Fase 1: base
+### Phase 1: base
 
 ```bash
 cd /serve
 git clone https://github.com/andersonmarcelino/agentenv.git
 cd agentenv
 
-sudo ./host/install-sysbox.sh /serve/docker-compose.yml   # derruba e sobe o compose principal
-sudo ./host/setup.sh                                       # .env, pastas, rede agentenv-joplin
+sudo ./host/install-sysbox.sh /serve/docker-compose.yml   # takes the main compose down and back up
+sudo ./host/setup.sh                                       # .env, folders, agentenv-joplin network
 nano .env
 
-# Primeiro teste, isolado (fora do compose principal)
+# First test, standalone (outside the main compose)
 docker compose up -d --build devbox
 docker exec agentenv-devbox agentenv-status
 ```
 
-Login do Claude (uma vez):
+Claude login (once):
 
 ```bash
 docker exec -it -u agent agentenv-devbox tmux attach -t claude
 ```
 
-1. No `claude` que abre, rode `/login` e use a conta da assinatura.
-2. Aceite confiar em `/workspace` e saia com `/exit`.
-3. O loop sobe `claude remote-control`. Na primeira vez ele pergunta
-   `Enable Remote Control? (y/n)`: responda `y`.
-4. Saia do tmux sem matar nada: `Ctrl+b` e depois `d`.
+1. In the `claude` session that opens, run `/login` with your subscription account.
+2. Accept trusting `/workspace` and leave with `/exit`.
+3. The loop starts `claude remote-control`. The first time it asks
+   `Enable Remote Control? (y/n)`: answer `y`.
+4. Detach from tmux without killing anything: `Ctrl+b`, then `d`.
 
-A sessão **agentenv** aparece em claude.ai/code e no app.
+The **agentenv** session shows up at claude.ai/code and in the app.
 
-### Fase 2: git, tailscale, Joplin
+### Phase 2: git, tailscale, Joplin
 
 ```bash
-sudo ./host/git/install-agent-key.sh          # autoriza a chave do agente (restrita)
+sudo ./host/git/install-agent-key.sh          # authorize the agent key (restricted)
 docker exec -u agent agentenv-devbox ssh homelab.andersonmarcelino.com.br list-repos
 ```
 
-- **Tailscale**: gere uma auth key em https://login.tailscale.com/admin/settings/keys,
-  coloque em `TS_AUTHKEY` no `.env` e rode `docker compose up -d devbox`. O nó aparece
-  como `agentenv`.
-- **Joplin**: veja [docs/joplin.md](docs/joplin.md). Ele liga o `joplin-mcp` à rede
-  `agentenv-joplin` e preenche `JOPLIN_MCP_URL`.
+- **Tailscale**: generate an auth key at https://login.tailscale.com/admin/settings/keys,
+  put it in `TS_AUTHKEY` in `.env` and run `docker compose up -d devbox`. The node
+  shows up as `agentenv`.
+- **Joplin**: see [docs/joplin.md](docs/joplin.md). It connects `joplin-mcp` to the
+  `agentenv-joplin` network and fills in `JOPLIN_MCP_URL`.
 
-### Fases 3 e 4: browser e Android
+### Phases 3 and 4: browser and Android
 
 ```bash
 docker compose up -d browser browser-cdp playwright-mcp android
 docker exec agentenv-devbox agentenv-status
 ```
 
-- Browser ao vivo: `https://agentenv:13001` (aceite o certificado autoassinado;
-  usuário e senha em `BROWSER_USER` e `BROWSER_PASSWORD`).
-- Emulador ao vivo: `http://agentenv:16080`.
-- O primeiro boot do emulador demora alguns minutos.
-- GPU no emulador: descomente o bloco `deploy` do serviço `android`, ponha
-  `ANDROID_GPU=host` e recrie o container.
+- Live browser: `https://agentenv:13001` (accept the self-signed certificate; user
+  and password are `BROWSER_USER` and `BROWSER_PASSWORD`).
+- Live emulator: `http://agentenv:16080`.
+- The emulator's first boot takes a few minutes.
+- GPU for the emulator: uncomment the `deploy` block of the `android` service, set
+  `ANDROID_GPU=host` and recreate the container.
 
-### Fase 5: Unity
+### Phase 5: Unity
 
-Veja [docs/unity.md](docs/unity.md).
+See [docs/unity.md](docs/unity.md).
 
-### Fase 6: incluir no compose principal
+### Phase 6: include in the main compose
 
-Depois de validar, passe a subir o agentenv junto com o resto do homelab:
+Once validated, start agentenv together with the rest of the homelab:
 
 ```bash
-docker compose -f /serve/agentenv/docker-compose.yml down   # para a instância isolada
+docker compose -f /serve/agentenv/docker-compose.yml down   # stop the standalone instance
 ```
 
-No `/serve/docker-compose.yml`, acrescente:
+Add to `/serve/docker-compose.yml`:
 
 ```yaml
 include:
   - /serve/agentenv/docker-compose.yml
 ```
 
-Depois rode `docker compose up -d` em `/serve`. Tudo tem `restart: always` e sobe
-no boot.
+Then run `docker compose up -d` in `/serve`. Everything has `restart: always` and
+comes up on boot.
 
-## Dia a dia
+## Day to day
 
-| Quero | Comando (no host) |
+| I want to | Command (on the host) |
 |---|---|
-| Ver o status | `docker exec agentenv-devbox agentenv-status` |
-| Ver o terminal do Claude | `docker exec -it -u agent agentenv-devbox tmux attach -t claude` |
-| Shell de emergência | `docker exec -it agentenv-devbox bash` |
-| Atualizar o ambiente | `git pull && docker compose up -d --build` |
-| Zerar o Docker do agente | `docker compose stop devbox && sudo rm -rf /serve/data/agentenv/docker/* && docker compose up -d devbox` |
+| Check status | `docker exec agentenv-devbox agentenv-status` |
+| See Claude's terminal | `docker exec -it -u agent agentenv-devbox tmux attach -t claude` |
+| Emergency shell | `docker exec -it agentenv-devbox bash` |
+| Update the environment | `git pull && docker compose up -d --build` |
+| Wipe the agent's Docker | `docker compose stop devbox && sudo rm -rf /serve/data/agentenv/docker/* && docker compose up -d devbox` |
 
-## Dados
+## Data
 
-Tudo em `AGENTENV_DATA` (padrão `/serve/data/agentenv`):
+Everything lives in `AGENTENV_DATA` (default `/serve/data/agentenv`):
 
-| Pasta | Conteúdo |
+| Folder | Contents |
 |---|---|
-| `workspace/` | projetos do agente e `.artifacts/` (screenshots) |
-| `claude/` | login, configurações, sessões do Claude Code |
-| `ssh/` | chave SSH do agente |
-| `docker/` | imagens e containers do Docker interno |
-| `tailscale/` | estado do nó na tailnet |
-| `browser/`, `android/` | perfis do Chromium e do emulador |
+| `workspace/` | the agent's projects and `.artifacts/` (screenshots) |
+| `claude/` | Claude Code login, settings, sessions |
+| `ssh/` | the agent's SSH key |
+| `docker/` | inner Docker images and containers |
+| `tailscale/` | tailnet node state |
+| `browser/`, `android/` | Chromium and emulator profiles |
 
-## Estrutura do repo
+## Repo layout
 
 ```
-devbox/              imagem do container pai
+devbox/              parent container image
   Dockerfile
   rootfs/            scripts (entrypoint, claude-loop, android, unity-build, ...)
-  claude/            CLAUDE.md, settings.json e skills instalados no agente
-host/                scripts para rodar no host (sysbox, setup, git)
-docs/                Joplin, Unity, decisões
+  claude/            CLAUDE.md, settings.json and skills installed for the agent
+host/                scripts to run on the host (sysbox, setup, git)
+docs/                Joplin, Unity
 ```
 
-## Limitações conhecidas
+## Known limitations
 
-- Sysbox não é VM: o kernel é compartilhado. O Debian 12 não está na lista oficial
-  do Sysbox, mas é esperado funcionar com kernel 6.1.
-- Licença Unity Personal em container depende de um `.ulf` gerado no Unity Hub.
-- Emulador sem GPU: apps comuns e jogos 2D vão bem, 3D pode ficar lento.
+- Sysbox is not a VM: the kernel is shared. Debian 12 is not on Sysbox's official
+  list, but it is expected to work with kernel 6.1.
+- A Unity Personal license in a container depends on a `.ulf` generated by Unity Hub.
+- Emulator without a GPU: regular apps and 2D games run fine, 3D may be slow.

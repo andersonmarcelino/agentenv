@@ -1,7 +1,7 @@
 # agentenv devbox
-# Container "pai" do agente. Roda com runtime sysbox-runc, que permite
-# ter um dockerd próprio aqui dentro sem --privileged.
-# Linguagens e runtimes NÃO entram aqui: ficam em sub-containers.
+# The agent's "parent" container. Runs with the sysbox-runc runtime, which
+# allows a private dockerd inside it without --privileged.
+# Languages and runtimes do NOT go here: they live in sub-containers.
 
 FROM debian:bookworm-slim
 
@@ -9,15 +9,15 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG AGENT_UID=1000
 ARG AGENT_GID=1000
 
-# Base: ferramentas que o agente usa o tempo todo
+# Base: tools the agent uses all the time
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl gnupg git openssh-client tmux jq ripgrep \
       procps iproute2 iptables less unzip xz-utils socat sudo locales tzdata \
-    && sed -i 's/^# *\(pt_BR.UTF-8\)/\1/; s/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen \
+    && sed -i 's/^# *\(en_US.UTF-8\)/\1/; s/^# *\(pt_BR.UTF-8\)/\1/' /etc/locale.gen \
     && locale-gen \
     && rm -rf /var/lib/apt/lists/*
 
-# Docker Engine (dockerd interno) + CLI + compose + buildx
+# Docker Engine (inner dockerd) + CLI + compose + buildx
 RUN install -m 0755 -d /etc/apt/keyrings \
     && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc \
     && chmod a+r /etc/apt/keyrings/docker.asc \
@@ -27,7 +27,7 @@ RUN install -m 0755 -d /etc/apt/keyrings \
        docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
     && rm -rf /var/lib/apt/lists/*
 
-# Tailscale (modo userspace: não precisa de /dev/net/tun)
+# Tailscale (userspace mode: no /dev/net/tun needed)
 RUN curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg \
        -o /usr/share/keyrings/tailscale-archive-keyring.gpg \
     && curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.tailscale-keyring.list \
@@ -35,25 +35,25 @@ RUN curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg \
     && apt-get update && apt-get install -y --no-install-recommends tailscale \
     && rm -rf /var/lib/apt/lists/*
 
-# adb (platform-tools oficial do Google; o pacote do Debian é antigo)
+# adb (Google's official platform-tools; the Debian package is outdated)
 RUN curl -fsSL https://dl.google.com/android/repository/platform-tools-latest-linux.zip -o /tmp/pt.zip \
     && unzip -q /tmp/pt.zip -d /opt \
     && ln -s /opt/platform-tools/adb /usr/local/bin/adb \
     && rm /tmp/pt.zip
 
-# Usuário do agente (Claude Code recusa bypassPermissions como root)
+# Agent user (Claude Code refuses bypassPermissions as root)
 RUN groupadd -g ${AGENT_GID} agent \
     && useradd -m -u ${AGENT_UID} -g agent -G docker -s /bin/bash agent \
     && mkdir -p /workspace \
     && chown agent:agent /workspace
 
-# Claude Code (instalador nativo) como usuário agent
+# Claude Code (native installer) as the agent user
 USER agent
 RUN curl -fsSL https://claude.ai/install.sh | bash
 USER root
 
-ENV LANG=pt_BR.UTF-8 \
-    LC_ALL=pt_BR.UTF-8 \
+ENV LANG=en_US.UTF-8 \
+    LC_ALL=en_US.UTF-8 \
     PATH=/home/agent/.local/bin:$PATH \
     CLAUDE_CONFIG_DIR=/home/agent/.claude
 

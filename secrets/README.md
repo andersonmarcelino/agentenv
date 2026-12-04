@@ -1,8 +1,8 @@
 # secrets/
 
-Pasta montada **somente leitura** em `/secrets` dentro do devbox. Nada aqui é versionado
-(veja `.gitignore`), exceto este README.
+Mounted **read-only** at `/secrets` inside the devbox. Nothing here is versioned
+(see `.gitignore`) except this README.
 
-| Arquivo | Para que serve |
+| File | Purpose |
 |---|---|
-| `Unity_lic.ulf` | Licença Unity Personal (Fase 5). Veja `docs/unity.md`. |
+| `Unity_lic.ulf` | Unity Personal license (phase 5). See `docs/unity.md`. |

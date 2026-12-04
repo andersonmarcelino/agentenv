@@ -1,19 +1,19 @@
-# Joplin MCP no agentenv
+# Joplin MCP in agentenv
 
-O agente usa o mesmo `joplin-mcp` que já roda no compose principal. A ligação é feita
-por uma rede Docker dedicada, `agentenv-joplin`, onde só ficam o devbox e o
-`joplin-mcp`. O devbox **não** entra na rede `default` do homelab, então não enxerga
-postgres, nextcloud etc.
+The agent uses the same `joplin-mcp` that already runs in the main compose. They are
+connected through a dedicated Docker network, `agentenv-joplin`, that holds only the
+devbox and `joplin-mcp`. The devbox does **not** join the homelab's `default`
+network, so it cannot see postgres, nextcloud, etc.
 
-## 1. Ligar o joplin-mcp à rede
+## 1. Connect joplin-mcp to the network
 
-`host/setup.sh` já cria a rede. No `/serve/docker-compose.yml`, acrescente a rede ao
-serviço `joplin-mcp` (mantendo a `default`) e declare-a como externa:
+`host/setup.sh` already creates the network. In `/serve/docker-compose.yml`, add the
+network to the `joplin-mcp` service (keeping `default`) and declare it as external:
 
 ```yaml
 services:
   joplin-mcp:
-    # ... o que já existe ...
+    # ... what is already there ...
     networks:
       - default
       - agentenv-joplin
@@ -23,23 +23,24 @@ networks:
     external: true
 ```
 
-O `mcp-proxy` (Caddy) e o `mcp-tailscale` usam `network_mode: service:joplin-mcp`,
-então passam a ser alcançáveis pelo nome `joplin-mcp` nessa rede também.
+`mcp-proxy` (Caddy) and `mcp-tailscale` use `network_mode: service:joplin-mcp`, so
+they also become reachable by the name `joplin-mcp` on that network.
 
 ```bash
 cd /serve && docker compose up -d joplin-mcp mcp-proxy mcp-tailscale
 ```
 
-## 2. Preencher o .env do agentenv
+## 2. Fill in agentenv's .env
 
-Veja no `Caddyfile` do `mcp-proxy` em qual porta ele escuta e se exige token:
+Check the `mcp-proxy` `Caddyfile` for the port it listens on and whether it requires
+a token:
 
 ```
-JOPLIN_MCP_URL=http://joplin-mcp:<porta>/mcp
-JOPLIN_MCP_AUTH="Bearer <token>"     # se o Caddy exigir
+JOPLIN_MCP_URL=http://joplin-mcp:<port>/mcp
+JOPLIN_MCP_AUTH="Bearer <token>"     # if Caddy requires it
 ```
 
 ```bash
-docker compose up -d devbox      # registra o MCP "joplin" no Claude Code
+docker compose up -d devbox      # registers the "joplin" MCP in Claude Code
 docker exec -u agent agentenv-devbox claude mcp list
 ```

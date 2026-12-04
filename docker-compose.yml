@@ -1,17 +1,17 @@
-# agentenv - ambiente de desenvolvimento agêntico
+# agentenv - agentic development environment
 #
-# Incluído no compose principal do homelab com:
+# Included in the homelab's main compose with:
 #   include:
 #     - /serve/agentenv/docker-compose.yml
 #
 # Rede agentnet (172.30.0.0/24):
-#   .10 devbox          Claude Code + dockerd interno (Sysbox) + tailscale
-#   .30 browser         Chromium com interface web (Selkies) + CDP
-#   .31 playwright-mcp  MCP que controla o browser via CDP
-#   .40 android         emulador Android (KVM) + noVNC + adb
+#   .10 devbox          Claude Code + inner dockerd (Sysbox) + tailscale
+#   .30 browser         Chromium with a web UI (Selkies) + CDP
+#   .31 playwright-mcp  MCP that drives the browser over CDP
+#   .40 android         Android emulator (KVM) + noVNC + adb
 #
-# Nenhuma porta é publicada no host: o acesso externo é pela tailnet,
-# no hostname ${TS_HOSTNAME} (padrão "agentenv").
+# No port is published on the host: outside access goes through the
+# tailnet, at hostname ${TS_HOSTNAME} (default "agentenv").
 
 name: agentenv
 
@@ -46,7 +46,7 @@ services:
       UNITY_EMAIL: ${UNITY_EMAIL:-}
       UNITY_PASSWORD: ${UNITY_PASSWORD:-}
     extra_hosts:
-      # o nome do git server resolve para o host (evita depender de NAT loopback)
+      # the git server name resolves to the host (avoids relying on NAT loopback)
       - "${GIT_HOST:-homelab.andersonmarcelino.com.br}:host-gateway"
     volumes:
       - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace:/workspace
@@ -70,9 +70,9 @@ services:
       PUID: "1000"
       PGID: "1000"
       CUSTOM_USER: ${BROWSER_USER:-agent}
-      PASSWORD: ${BROWSER_PASSWORD:-troque-esta-senha}
-      # CDP só escuta em 127.0.0.1; o sidecar browser-cdp expõe na rede.
-      # Perfil dedicado: o Chrome recente ignora a porta de debug no perfil padrão.
+      PASSWORD: ${BROWSER_PASSWORD:-change-this-password}
+      # CDP only listens on 127.0.0.1; the browser-cdp sidecar exposes it on the network.
+      # Dedicated profile: recent Chrome ignores the debug port on the default profile.
       CHROME_CLI: --remote-debugging-port=9222 --user-data-dir=/config/cdp-profile --no-first-run
     volumes:
       - ${AGENTENV_DATA:-/serve/data/agentenv}/browser:/config
@@ -102,7 +102,7 @@ services:
       - --allowed-hosts=*
       - --output-dir=/output
     volumes:
-      # screenshots aparecem para o agente em /workspace/.artifacts/playwright
+      # screenshots show up for the agent in /workspace/.artifacts/playwright
       - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace/.artifacts/playwright:/output
     networks:
       agentnet:
@@ -127,7 +127,7 @@ services:
     networks:
       agentnet:
         ipv4_address: 172.30.0.40
-    # GPU NVIDIA (Fase 4, opcional): descomente e use ANDROID_GPU=host no .env
+    # NVIDIA GPU (phase 4, optional): uncomment and set ANDROID_GPU=host in .env
     # deploy:
     #   resources:
     #     reservations:
@@ -142,8 +142,8 @@ networks:
     ipam:
       config:
         - subnet: 172.30.0.0/24
-  # Rede só entre o devbox e o joplin-mcp (criada por host/setup.sh).
-  # O devbox NÃO entra na rede default do homelab (postgres etc.).
+  # Network shared only by devbox and joplin-mcp (created by host/setup.sh).
+  # The devbox does NOT join the homelab's default network (postgres etc.).
   joplin:
     name: agentenv-joplin
     external: true

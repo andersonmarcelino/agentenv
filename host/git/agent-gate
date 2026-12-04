@@ -1,70 +1,70 @@
 #!/bin/sh
-# agent-gate: comando forçado da chave SSH do agente no usuário git.
+# agent-gate: forced command for the agent's SSH key on the git user.
 #
-# Instalado em /home/git/bin/agent-gate e referenciado no authorized_keys:
+# Installed at /home/git/bin/agent-gate and referenced in authorized_keys:
 #   command="/home/git/bin/agent-gate",restrict ssh-ed25519 AAAA... agentenv
 #
-# Permite SOMENTE:
-#   git-upload-pack  'git/<nome>.git'   (clone / fetch / pull)
-#   git-receive-pack 'git/<nome>.git'   (push)
-#   create-repo <nome>                  (git init --bare git/<nome>.git)
-#   list-repos                          (lista os repos)
-# Qualquer outra coisa é negada. Não há shell, nem acesso fora de ~/git.
+# Allows ONLY:
+#   git-upload-pack  'git/<name>.git'   (clone / fetch / pull)
+#   git-receive-pack 'git/<name>.git'   (push)
+#   create-repo <name>                  (git init --bare git/<name>.git)
+#   list-repos                          (list repos)
+# Anything else is denied. No shell, no access outside ~/git.
 
 REPO_DIR="${AGENT_GATE_REPO_DIR:-git}"
 NAME_RE='^[A-Za-z0-9][A-Za-z0-9._-]*$'
 
-deny() { echo "agent-gate: negado: $*" >&2; exit 1; }
+deny() { echo "agent-gate: denied: $*" >&2; exit 1; }
 
 cd "$HOME" || exit 1
 
 cmd="${SSH_ORIGINAL_COMMAND:-}"
-[ -n "$cmd" ] || deny "sem comando (não há shell interativo)"
+[ -n "$cmd" ] || deny "no command (there is no interactive shell)"
 
-# rejeita metacaracteres de shell logo de cara
+# reject shell metacharacters up front
 case "$cmd" in
   *';'*|*'&'*|*'|'*|*'`'*|*'$'*|*'>'*|*'<'*|*'\'*|*'
-'*) deny "caracteres não permitidos" ;;
+'*) deny "characters not allowed" ;;
 esac
 
 verb=${cmd%% *}
 arg=${cmd#* }
 [ "$arg" = "$cmd" ] && arg=""
 
-# normaliza o caminho do repo: tira aspas, "/" inicial e "~/"
+# normalize the repo path: strip quotes, leading "/" and "~/"
 repo_path() {
   p=$(printf '%s' "$1" | sed "s/^'//; s/'\$//; s/^\"//; s/\"\$//; s#^/##; s#^~/##")
   case "$p" in
     "$REPO_DIR"/*.git) ;;
     "$REPO_DIR"/*) p="$p.git" ;;
-    *) deny "repo fora de ~/$REPO_DIR: $1" ;;
+    *) deny "repo outside ~/$REPO_DIR: $1" ;;
   esac
   name=${p#"$REPO_DIR"/}; name=${name%.git}
-  printf '%s' "$name" | grep -Eq "$NAME_RE" || deny "nome inválido: $name"
-  case "$name" in *..*) deny "nome inválido: $name" ;; esac
+  printf '%s' "$name" | grep -Eq "$NAME_RE" || deny "invalid name: $name"
+  case "$name" in *..*) deny "invalid name: $name" ;; esac
   printf '%s' "$p"
 }
 
 case "$verb" in
   git-upload-pack|git-receive-pack)
     p=$(repo_path "$arg") || exit 1
-    [ -d "$HOME/$p" ] || deny "repo não existe: $p (use create-repo)"
+    [ -d "$HOME/$p" ] || deny "repo does not exist: $p (use create-repo)"
     exec git-shell -c "$verb '$p'"
     ;;
   create-repo)
-    printf '%s' "$arg" | grep -Eq "$NAME_RE" || deny "nome inválido: $arg"
-    case "$arg" in *..*) deny "nome inválido: $arg" ;; esac
+    printf '%s' "$arg" | grep -Eq "$NAME_RE" || deny "invalid name: $arg"
+    case "$arg" in *..*) deny "invalid name: $arg" ;; esac
     name=${arg%.git}
     target="$HOME/$REPO_DIR/$name.git"
-    [ -e "$target" ] && { echo "já existe: $REPO_DIR/$name.git"; exit 0; }
+    [ -e "$target" ] && { echo "already exists: $REPO_DIR/$name.git"; exit 0; }
     git init --quiet --bare --initial-branch=main "$target" || exit 1
-    echo "criado: $REPO_DIR/$name.git"
+    echo "created: $REPO_DIR/$name.git"
     ;;
   list-repos)
     cd "$HOME/$REPO_DIR" 2>/dev/null || exit 0
     for d in *.git; do [ -d "$d" ] && echo "$d"; done
     ;;
   *)
-    deny "comando '$verb'"
+    deny "command '$verb'"
     ;;
 esac

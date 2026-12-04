@@ -1,4 +1,4 @@
-# segredos e dados locais nunca entram no repo
+# secrets and local data never go into the repo
 .env
 secrets/*
 !secrets/README.md

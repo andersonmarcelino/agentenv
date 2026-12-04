@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Prepara o host para o agentenv (idempotente; pode rodar de novo à vontade).
-#   - cria o .env a partir do .env.example
-#   - cria as pastas de dados com o dono certo (uid 1000)
-#   - cria a rede agentenv-joplin (devbox <-> joplin-mcp)
+# Prepares the host for agentenv (idempotent; safe to run again).
+#   - creates .env from .env.example
+#   - creates the data folders with the right owner (uid 1000)
+#   - creates the agentenv-joplin network (devbox <-> joplin-mcp)
 #
-# Uso:  sudo ./host/setup.sh
+# Usage:  sudo ./host/setup.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[ "$(id -u)" -eq 0 ] || { echo "rode com sudo"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
 
 if [ ! -f .env ]; then
   cp .env.example .env
   chmod 600 .env
-  echo "criado .env (edite antes de subir)"
+  echo "created .env (edit it before starting)"
 fi
 set -a; . ./.env; set +a
 DATA="${AGENTENV_DATA:-/serve/data/agentenv}"
@@ -24,24 +24,24 @@ done
 chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/browser" "$DATA/android"
 chmod 700 "$DATA/ssh"
 mkdir -p secrets && chmod 700 secrets
-echo "dados em $DATA"
+echo "data in $DATA"
 
 if ! docker network inspect agentenv-joplin >/dev/null 2>&1; then
   docker network create agentenv-joplin >/dev/null
-  echo "rede agentenv-joplin criada"
+  echo "agentenv-joplin network created"
 fi
 
 if ! docker info --format '{{json .Runtimes}}' | grep -q sysbox-runc; then
-  echo "AVISO: Sysbox não instalado. Rode: sudo ./host/install-sysbox.sh"
+  echo "WARNING: Sysbox is not installed. Run: sudo ./host/install-sysbox.sh"
 fi
 if [ ! -e /dev/kvm ]; then
-  echo "AVISO: /dev/kvm não existe; o emulador Android não vai subir"
+  echo "WARNING: /dev/kvm does not exist; the Android emulator will not start"
 fi
 
 cat <<'EOF'
 
-Próximos passos (veja README.md):
-  1. edite .env
+Next steps (see README.md):
+  1. edit .env
   2. docker compose up -d --build
-  3. docker exec -it -u agent agentenv-devbox tmux attach -t claude   (login no Claude)
+  3. docker exec -it -u agent agentenv-devbox tmux attach -t claude   (Claude login)
 EOF

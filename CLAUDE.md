@@ -1,11 +1,11 @@
 # agentenv (repo)
 
-Repo do ambiente agêntico do homelab. Leia o README.md para a arquitetura.
+Repo for the homelab's agentic environment. Read README.md for the architecture.
 
-- Instruções que o **agente dentro do container** recebe: `devbox/claude/CLAUDE.md`
-  (não confundir com este arquivo).
-- Scripts do container em `devbox/rootfs/usr/local/bin/`; scripts do host em `host/`.
-- Nunca versione segredos: `.env`, `secrets/*`, `*.ulf` estão no `.gitignore`.
-- Mudou o compose? Valide com `docker compose config -q` (precisa de um `.env`; copie o `.env.example`).
-- Scripts em bash: rode `bash -n` em todos antes de commitar.
-- Texto e commits em português.
+- Instructions the **agent inside the container** receives: `devbox/claude/CLAUDE.md`
+  (not to be confused with this file).
+- Container scripts in `devbox/rootfs/usr/local/bin/`; host scripts in `host/`.
+- Never version secrets: `.env`, `secrets/*`, `*.ulf` are in `.gitignore`.
+- Changed the compose file? Validate with `docker compose config -q` (needs a `.env`; copy `.env.example`).
+- Bash scripts: run `bash -n` on all of them before committing.
+- Everything versioned (code, comments, script output, docs, commit messages) is in English.

@@ -1,6 +1,6 @@
-// AgentBuild.cs - build headless (batchmode) usado pelo `unity-build` do agentenv.
-// Copiado para Assets/Editor/ do projeto se ainda não existir.
-// Gera APK com ARM64 (celulares) + x86_64 (emulador do agentenv).
+// AgentBuild.cs - headless (batchmode) build used by agentenv's `unity-build`.
+// Copied into the project's Assets/Editor/ if it does not exist yet.
+// Produces an APK with ARM64 (phones) + x86_64 (the agentenv emulator).
 using System;
 using System.IO;
 using System.Linq;
@@ -23,11 +23,11 @@ public static class AgentBuild
         string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
         if (scenes.Length == 0)
         {
-            // sem cenas configuradas: usa todas as cenas em Assets/
+            // no scenes configured: use every scene under Assets/
             scenes = AssetDatabase.FindAssets("t:Scene", new[] { "Assets" })
                 .Select(AssetDatabase.GUIDToAssetPath).ToArray();
         }
-        Debug.Log($"[AgentBuild] cenas: {string.Join(", ", scenes)}");
+        Debug.Log($"[AgentBuild] scenes: {string.Join(", ", scenes)}");
 
         BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
@@ -38,7 +38,7 @@ public static class AgentBuild
         });
 
         BuildSummary s = report.summary;
-        Debug.Log($"[AgentBuild] resultado: {s.result}, erros: {s.totalErrors}, tamanho: {s.totalSize} bytes, saída: {path}");
+        Debug.Log($"[AgentBuild] result: {s.result}, errors: {s.totalErrors}, size: {s.totalSize} bytes, output: {path}");
         if (s.result != BuildResult.Succeeded)
         {
             EditorApplication.Exit(1);

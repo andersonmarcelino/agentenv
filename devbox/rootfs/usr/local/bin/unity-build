@@ -1,30 +1,30 @@
 #!/usr/bin/env bash
-# Build Android headless de um projeto Unity, num container GameCI efêmero
-# rodando no dockerd interno do devbox.
+# Headless Android build of a Unity project, in an ephemeral GameCI container
+# running on the devbox's inner dockerd.
 #
-# Uso: unity-build <pasta-do-projeto> [saida.apk]
-#   saída padrão: <projeto>/Builds/Android/app.apk
+# Usage: unity-build <project-folder> [output.apk]
+#   default output: <project>/Builds/Android/app.apk
 #
-# Licença: /secrets/Unity_lic.ulf (Unity Personal ativada no Unity Hub; veja docs/unity.md).
-# Imagem: unityci/editor:ubuntu-<versão do projeto>-android-3 (troque com UNITY_IMAGE=...).
+# License: /secrets/Unity_lic.ulf (Unity Personal activated in Unity Hub; see docs/unity.md).
+# Image: unityci/editor:ubuntu-<project version>-android-3 (override with UNITY_IMAGE=...).
 set -euo pipefail
 
-proj="$(realpath "${1:?uso: unity-build <pasta-do-projeto> [saida.apk]}")"
-[ -f "$proj/ProjectSettings/ProjectVersion.txt" ] || { echo "não parece um projeto Unity: $proj"; exit 1; }
+proj="$(realpath "${1:?usage: unity-build <project-folder> [output.apk]}")"
+[ -f "$proj/ProjectSettings/ProjectVersion.txt" ] || { echo "not a Unity project: $proj"; exit 1; }
 out_rel="${2:-Builds/Android/app.apk}"
 
 ver=$(sed -n 's/^m_EditorVersion: *//p' "$proj/ProjectSettings/ProjectVersion.txt" | tr -d '\r')
 image="${UNITY_IMAGE:-unityci/editor:ubuntu-${ver}-android-3}"
-echo "[unity-build] projeto=$proj versão=$ver imagem=$image"
+echo "[unity-build] project=$proj version=$ver image=$image"
 
-# script de build do agente
+# agent build script
 if [ ! -f "$proj/Assets/Editor/AgentBuild.cs" ]; then
   mkdir -p "$proj/Assets/Editor"
   cp /opt/agentenv/templates/unity/Editor/AgentBuild.cs "$proj/Assets/Editor/AgentBuild.cs"
-  echo "[unity-build] copiei Assets/Editor/AgentBuild.cs para o projeto"
+  echo "[unity-build] copied Assets/Editor/AgentBuild.cs into the project"
 fi
 
-# machine-id estável: a Unity amarra a ativação à "máquina"
+# stable machine-id: Unity ties activation to the "machine"
 state=/workspace/.unity
 mkdir -p "$state/cache"
 [ -s "$state/machine-id" ] || cat /proc/sys/kernel/random/uuid | tr -d '-' > "$state/machine-id"
@@ -34,10 +34,10 @@ auth=()
 if [ -s /secrets/Unity_lic.ulf ]; then
   lic_args+=(-v /secrets/Unity_lic.ulf:/root/.local/share/unity3d/Unity/Unity_lic.ulf:ro)
 elif [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
-  echo "[unity-build] sem .ulf; tentando login com UNITY_EMAIL/UNITY_PASSWORD"
+  echo "[unity-build] no .ulf; trying login with UNITY_EMAIL/UNITY_PASSWORD"
   auth=(-username "$UNITY_EMAIL" -password "$UNITY_PASSWORD")
 else
-  echo "ERRO: sem licença. Coloque Unity_lic.ulf em secrets/ (docs/unity.md)."; exit 1
+  echo "ERROR: no license. Put Unity_lic.ulf in secrets/ (docs/unity.md)."; exit 1
 fi
 
 docker run --rm \
@@ -54,7 +54,7 @@ docker run --rm \
     -customBuildPath "/project/$out_rel" \
     -logFile -
 
-# o container roda como root: devolve os arquivos para o agent
+# the container runs as root: hand files back to the agent
 docker run --rm -v "$proj:/project" alpine chown -R "$(id -u):$(id -g)" /project/Library /project/Builds /project/Temp /project/Logs 2>/dev/null || true
 
 echo "[unity-build] APK: $proj/$out_rel"

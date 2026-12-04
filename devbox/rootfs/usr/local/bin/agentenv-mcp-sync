@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Registra (ou atualiza) os servidores MCP do agente no escopo de usuário.
-# Roda como agent a cada start do container. Variáveis vazias = MCP desligado.
+# Registers (or refreshes) the agent's MCP servers at user scope.
+# Runs as the agent user on every container start. Empty variables = MCP off.
 set -u
 
-readd() { # nome, resto dos argumentos do `claude mcp add`
+readd() { # name, rest of the `claude mcp add` arguments
   local name=$1; shift
   claude mcp remove -s user "$name" >/dev/null 2>&1 || true
   if claude mcp add -s user "$@" >/dev/null 2>&1; then
-    echo "[mcp] $name registrado"
+    echo "[mcp] $name registered"
   else
-    echo "[mcp] falha ao registrar $name"
+    echo "[mcp] failed to register $name"
   fi
 }
 
-# Browser: Playwright MCP controlando o Chromium do container browser via CDP
+# Browser: Playwright MCP driving the browser container's Chromium over CDP
 if [ -n "${PLAYWRIGHT_MCP_URL:-}" ]; then
   readd playwright -t http playwright "$PLAYWRIGHT_MCP_URL"
 fi
 
-# Joplin: o joplin-mcp que já roda no homelab
+# Joplin: the joplin-mcp already running in the homelab
 if [ -n "${JOPLIN_MCP_URL:-}" ]; then
   if [ -n "${JOPLIN_MCP_AUTH:-}" ]; then
     readd joplin -t http joplin "$JOPLIN_MCP_URL" -H "Authorization: ${JOPLIN_MCP_AUTH}"
