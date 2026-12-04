@@ -17,7 +17,9 @@ Leave `JOPLIN_MCP_URL` empty in `.env` in this case.
 Use this when the claude.ai connector lags behind the server: sessions can receive a
 cached, older tool list (seen when `prepare_upload` was added; the connector settings
 page listed it, sessions did not). The direct connection always gets the server's
-current tools, and the agent prefers it when both exist. It also makes the URLs that
+current tools. When it is configured, the devbox adds the claude.ai connector
+(`claude.ai Fairy-panga MCP`) to `deniedMcpServers` in the agent's settings, so the
+agent sees a single Joplin; emptying `JOPLIN_MCP_URL` unblocks it again. It also makes the URLs that
 `prepare_upload` returns reachable as `http://joplin-mcp:8080/...`. The devbox and `joplin-mcp` share a dedicated Docker network,
 `agentenv-joplin`; the devbox does **not** join the homelab's `default` network, so it
 cannot see postgres, nextcloud etc.

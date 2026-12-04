@@ -25,8 +25,23 @@ else
   drop playwright
 fi
 
+# The claude.ai Joplin connector, as Claude Code names it. When the direct joplin
+# MCP is configured, block the connector so the agent sees only one Joplin (the
+# connector can also lag behind the server's tool list).
+JOPLIN_CONNECTOR="${JOPLIN_CONNECTOR_NAME:-claude.ai Fairy-panga MCP}"
+SETTINGS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
+deny_connector() { # $1 = true (block) | false (allow)
+  [ -f "$SETTINGS" ] || echo '{}' >"$SETTINGS"
+  jq --arg n "$JOPLIN_CONNECTOR" --argjson block "$1" '
+    .deniedMcpServers = ([(.deniedMcpServers // [])[] | select(.serverName != $n)]
+                         + (if $block then [{serverName: $n}] else [] end))
+    | if (.deniedMcpServers | length) == 0 then del(.deniedMcpServers) else . end
+  ' "$SETTINGS" >"$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+}
+
 # Joplin: the joplin-mcp already running in the homelab
 if [ -n "${JOPLIN_MCP_URL:-}" ]; then
+  deny_connector true && echo "[mcp] $JOPLIN_CONNECTOR blocked (direct joplin MCP in use)"
   if [ -n "${JOPLIN_MCP_HEADER:-}" ]; then
     # full header line, e.g. "x-api-key: <key>" or "Authorization: Bearer <token>"
     readd joplin -t http joplin "$JOPLIN_MCP_URL" -H "${JOPLIN_MCP_HEADER}"
@@ -36,5 +51,6 @@ if [ -n "${JOPLIN_MCP_URL:-}" ]; then
 else
   # default: the claude.ai Joplin connector, inherited from the logged-in account
   drop joplin
+  deny_connector false
 fi
 exit 0
