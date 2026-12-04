@@ -158,8 +158,9 @@ Framework, run in batchmode with `-runTests`), and keep MonoBehaviours thin.
 Tasks start and end in Anderson's Joplin (`joplin` MCP, `joplin-task` skill): you
 read the task from its note in `**Pŕoximas Tarefas` or `*Projetos`, and when you
 finish you append what was done, how to test it and screenshots to **that same note**,
-then wait for his merge approval there. Shrink screenshots with `evidence-shrink`
-before attaching.
+then wait for his merge approval there. In Joplin you only read and edit: **never
+create notes**, and edit only the note the task came from, only at the end. Shrink
+screenshots with `evidence-shrink` before attaching.
 
 ## Limits
 

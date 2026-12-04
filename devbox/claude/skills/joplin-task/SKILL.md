@@ -11,6 +11,10 @@ Joplin note. You pick the task up from that note, plan it, build it, and report 
 approves the merge into `main`. The note is the single place where the task starts
 and ends.
 
+**You never create notes.** In Joplin you only read, and you edit exactly one note:
+the one you read at the start of the task. You only write to it at the end (the
+report, and later the merge record). Nothing is written to Joplin while you work.
+
 Three moments: **Start**, **Finish**, **Merge**.
 
 ## Joplin basics
@@ -22,9 +26,12 @@ Three moments: **Start**, **Finish**, **Merge**.
   - `*Projetos` (id `faefad53c4474dd2878e5792dfd9e5a4`): one note per project, with
     its action list.
   If an id fails, find the notebook with `list_notebooks`.
-- **Append only.** `edit_note` replaces the whole body, so always `read_note` right
-  before writing and send the old body plus your addition. Never delete, reorder or
-  rewrite what is already there, and never move, delete or retag notes.
+- **Never create notes or notebooks** (no `create_note`, no `create_folder`). If the
+  task's note cannot be found, ask Anderson; don't make one.
+- **Edit only the task's note, and append only.** `edit_note` replaces the whole body,
+  so always `read_note` right before writing and send the old body plus your
+  addition. Never delete, reorder or rewrite what is already there, and never move,
+  delete or retag notes.
 - Never open notes tagged `credenciais`, `dados bancarios`, `documentos` or
   `documentos de outros`.
 
@@ -48,19 +55,12 @@ Three moments: **Start**, **Finish**, **Merge**.
    <the task text from the note, verbatim>
    ```
 
+   The `Source:` line is how you find the note again at the end: it is the only note
+   you will edit.
 4. **Plan it** with the `plan-feature` skill on that file. In this flow, when the plan
    is written you do **not** stop: unless the note says to only plan, or the plan has
    a risk that needs Anderson's decision, go straight to implementing it.
-5. **Mark the note as in progress**, appending:
-
-   ```
-   ---
-   ### 🤖 agentenv: em andamento (<dd/mm/aaaa hh:mm>)
-   - Plano: `plan_features/<slug>.md` (<N> passos)
-   - Branch: `<branch>` em `<repo>`
-   ```
-
-6. **Implement** following the plan, the TDD cycle and one commit per step, on a
+5. **Implement** following the plan, the TDD cycle and one commit per step, on a
    feature branch in each repo (`feat/<slug>`). Push the branch after every step.
    Do **not** merge into `main`.
 
@@ -73,7 +73,8 @@ verification is done:
    before/after for bugs, the emulator for Android). Prefer JPEG in Playwright
    screenshots. Shrink each one with `evidence-shrink <file>...` and keep each upload
    under ~300 KB; if one is still too big, crop it to the relevant area.
-2. **Append the report** to the same note (read it again first):
+2. **Append the report** to the note from the `Source:` line of the feature file
+   (read it again first; Anderson may have edited it meanwhile):
 
    ```
    ---
@@ -84,6 +85,8 @@ verification is done:
 
    **Como testar**
    - <URL at agentenv:<port>, or "instalar o APK e abrir a tela X">
+
+   **Plano**: `plan_features/<slug>.md` (<N> passos)
 
    **Repositórios**
    - `<repo>`: branch `feat/<slug>`, <N> commits

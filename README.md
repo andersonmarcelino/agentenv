@@ -123,8 +123,9 @@ comes up on boot.
 1. **Define** the task with Claude (phone or desktop); the details are saved in a
    Joplin note in `**Pŕoximas Tarefas` or `*Projetos`.
 2. **Start**: ask the agent over Remote Control to pick it up ("pega a tarefa X").
-   It reads the note, writes `/workspace/plan_features/<slug>.md`, plans it with the
-   `plan-feature` skill and marks the note as in progress.
+   It reads the note, writes `/workspace/plan_features/<slug>.md` and plans it with
+   the `plan-feature` skill. The agent never creates Joplin notes and only edits the
+   task's own note, at the end.
 3. **Build**: it works step by step with the TDD cycle, one commit per step, pushing a
    `feat/<slug>` branch to the homelab git server.
 4. **Report**: it appends what was done, how to test and screenshots to the same note,
