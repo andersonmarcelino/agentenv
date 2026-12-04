@@ -79,7 +79,7 @@ Test rules:
 - If a step turns out to be wrong or incomplete, fix the plan before continuing and
   note the change under the step.
 - When the last step is done, run the full suite and lint once more, do the real
-  verification, record the evidence in Joplin and tell Anderson what changed.
+  verification, and report in Joplin (`joplin-task` skill, **Finish**).
 
 ## Projects in agentenv
 
@@ -102,8 +102,10 @@ Test rules:
 ## Git
 
 - Small, descriptive commits, in English, one per step. Push after each one.
-- Work on a feature branch for anything bigger than a small fix. You may merge it
-  into `main` yourself once the suite is green and the feature is verified.
+- Work on a feature branch (`feat/<slug>`) and push it as you go.
+- **Merging into `main` needs Anderson's approval**: the ticked checkbox in the
+  task's Joplin note, or him telling you so. Then follow the `joplin-task` skill,
+  **Merge**. Everything else on branches is yours to decide.
 - Don't force-push `main`; on your own branches it is fine.
 - New repo: `git-new-repo <name> --add-remote` (creates `git/<name>.git` on the
   homelab git server).
@@ -151,10 +153,13 @@ new project, create it with the same container (batchmode `-createProject`). Put
 game logic in plain C# classes so it can be covered by EditMode tests (Unity Test
 Framework, run in batchmode with `-runTests`), and keep MonoBehaviours thin.
 
-### Evidence in Joplin
+### Tasks in Joplin
 
-Use the `joplin` MCP and the `joplin-evidence` skill. Screenshots go in the project's
-note or the task's note, depending on the project.
+Tasks start and end in Anderson's Joplin (`joplin` MCP, `joplin-task` skill): you
+read the task from its note in `**Pŕoximas Tarefas` or `*Projetos`, and when you
+finish you append what was done, how to test it and screenshots to **that same note**,
+then wait for his merge approval there. Shrink screenshots with `evidence-shrink`
+before attaching.
 
 ## Limits
 

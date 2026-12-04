@@ -118,6 +118,23 @@ include:
 Then run `docker compose up -d` in `/serve`. Everything has `restart: always` and
 comes up on boot.
 
+## Workflow
+
+1. **Define** the task with Claude (phone or desktop); the details are saved in a
+   Joplin note in `**Pŕoximas Tarefas` or `*Projetos`.
+2. **Start**: ask the agent over Remote Control to pick it up ("pega a tarefa X").
+   It reads the note, writes `/workspace/plan_features/<slug>.md`, plans it with the
+   `plan-feature` skill and marks the note as in progress.
+3. **Build**: it works step by step with the TDD cycle, one commit per step, pushing a
+   `feat/<slug>` branch to the homelab git server.
+4. **Report**: it appends what was done, how to test and screenshots to the same note,
+   with a `- [ ] Aprovado para merge na main` checkbox.
+5. **Approve**: tick the checkbox (or tell it "pode mergear"). It merges into `main`,
+   runs the suite again, pushes and records the merge in the note.
+
+The agent's rules are in `devbox/claude/CLAUDE.md`; the skills
+(`plan-feature`, `joplin-task`) are in `devbox/claude/skills/`.
+
 ## Day to day
 
 | I want to | Command (on the host) |

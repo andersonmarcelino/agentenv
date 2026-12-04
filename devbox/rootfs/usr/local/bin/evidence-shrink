@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Shrinks screenshots so they fit the Joplin MCP's attach_file (base64, small files).
+# Writes <name>.jpg next to each input (max 1080px wide, quality 80) and prints
+# the output paths with their sizes.
+#
+# Usage: evidence-shrink <image>...
+# Uses a small local imagemagick image, built on first use in the inner Docker.
+set -euo pipefail
+[ $# -gt 0 ] || { echo "usage: evidence-shrink <image>..."; exit 1; }
+
+IMG=agentenv/imagemagick:local
+if ! docker image inspect "$IMG" >/dev/null 2>&1; then
+  printf 'FROM alpine:3\nRUN apk add --no-cache imagemagick\n' | docker build -q -t "$IMG" - >/dev/null
+fi
+
+for f in "$@"; do
+  src=$(realpath "$f")
+  dir=$(dirname "$src"); base=$(basename "$src"); out="${base%.*}.jpg"
+  [ "$base" = "$out" ] && out="${base%.*}.small.jpg"
+  docker run --rm -u "$(id -u):$(id -g)" -v "$dir:/w" -w /w "$IMG" \
+    magick "$base" -resize '1080x>' -quality 80 -strip "$out"
+  echo "$dir/$out $(du -k "$dir/$out" | cut -f1)KB"
+done

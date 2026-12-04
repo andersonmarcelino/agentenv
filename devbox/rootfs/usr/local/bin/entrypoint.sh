@@ -101,7 +101,16 @@ SETTINGS="$CLAUDE_CONFIG_DIR/settings.json"
 jq -s '.[0] * .[1]' "$SETTINGS" "$SEED/settings.json" >"$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
 cp "$SEED/CLAUDE.md" "$CLAUDE_CONFIG_DIR/CLAUDE.md"
 mkdir -p "$CLAUDE_CONFIG_DIR/skills"
+# skills managed by this repo: remove the ones that were dropped or renamed,
+# then copy the current set (skills you add by hand are left alone)
+MANAGED="$CLAUDE_CONFIG_DIR/skills/.agentenv-managed"
+if [ -f "$MANAGED" ]; then
+  while read -r s; do
+    [ -n "$s" ] && [ ! -d "$SEED/skills/$s" ] && rm -rf "${CLAUDE_CONFIG_DIR:?}/skills/$s"
+  done <"$MANAGED"
+fi
 cp -r "$SEED/skills/." "$CLAUDE_CONFIG_DIR/skills/" 2>/dev/null || true
+ls -1 "$SEED/skills" >"$MANAGED"
 chown -R "$AGENT:$AGENT" "$CLAUDE_CONFIG_DIR"
 
 as_agent /usr/local/bin/agentenv-mcp-sync || log "warning: failed to sync MCP servers"
