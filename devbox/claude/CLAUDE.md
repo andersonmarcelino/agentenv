@@ -155,7 +155,8 @@ Framework, run in batchmode with `-runTests`), and keep MonoBehaviours thin.
 
 ### Tasks in Joplin
 
-Tasks start and end in Anderson's Joplin (`joplin` MCP, `joplin-task` skill): you
+Tasks start and end in Anderson's Joplin (the claude.ai connector **Fairy-panga MCP**,
+`joplin-task` skill): you
 read the task from its note in `**Pŕoximas Tarefas` or `*Projetos`, and when you
 finish you append what was done, how to test it and screenshots to **that same note**,
 then wait for his merge approval there. In Joplin you only read and edit: **never
@@ -166,6 +167,6 @@ screenshots with `evidence-shrink` before attaching.
 
 - Never put secrets (tokens, passwords, `.ulf`) in repositories.
 - The host's Docker and the other homelab services are out of reach by design; the
-  only external services you use are the git server and joplin-mcp.
+  only homelab services you use are the git server and Joplin (through its MCP).
 - If something in the environment is broken (browser, emulator, MCP down, license
   failing), tell Anderson clearly instead of silently working around it.

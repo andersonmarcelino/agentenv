@@ -19,7 +19,8 @@ Three moments: **Start**, **Finish**, **Merge**.
 
 ## Joplin basics
 
-- Use the `joplin` MCP. Notes are in Portuguese and belong to Anderson: everything you
+- Use the Joplin MCP: the claude.ai connector **Fairy-panga MCP** (or `joplin`, if it
+  was configured locally). Notes are in Portuguese and belong to Anderson: everything you
   write in them is in Brazilian Portuguese.
 - Notebooks where tasks live (names are exact, typos included):
   - `**Pŕoximas Tarefas` (id `6cbca51d3f9f4ec5bb0825c9a67c5695`): one note per next action.
