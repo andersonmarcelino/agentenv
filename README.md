@@ -159,7 +159,7 @@ Everything lives in `AGENTENV_DATA` (default `/serve/data/agentenv`):
 | `tailscale/` | tailnet node state |
 | `browser/` | Chromium profile |
 
-The emulator's data lives in the named Docker volume `agentenv_android-data`.
+The emulator's data lives in the named Docker volume `agentenv-android-data`.
 
 ## Repo layout
 

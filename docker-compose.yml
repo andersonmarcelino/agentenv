@@ -128,7 +128,7 @@ services:
     volumes:
       # named volume, not a bind mount: Docker seeds it from the image, which keeps
       # the image's start scripts that live under /home/androidusr. After upgrading
-      # the image, drop it: docker compose rm -sf android && docker volume rm agentenv_android-data
+      # the image, drop it: docker compose rm -sf android && docker volume rm agentenv-android-data
       - android-data:/home/androidusr
     networks:
       agentnet:
@@ -144,6 +144,7 @@ services:
 
 volumes:
   android-data:
+    name: agentenv-android-data   # fixed name: same volume standalone or included
 
 networks:
   agentnet:
