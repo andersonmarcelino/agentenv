@@ -63,6 +63,9 @@ services:
   browser:
     image: linuxserver/chromium:latest   # Docker Hub mirror of lscr.io/ghcr.io
     container_name: agentenv-browser
+    # fixed hostname: Chromium's profile lock records it, and with a new random
+    # hostname after a recreate Chromium refuses to open the profile
+    hostname: agentenv-browser
     restart: always
     shm_size: "1gb"
     environment:
