@@ -19,8 +19,10 @@ Three moments: **Start**, **Finish**, **Merge**.
 
 ## Joplin basics
 
-- Use the Joplin MCP: the claude.ai connector **Fairy-panga MCP** (or `joplin`, if it
-  was configured locally). Notes are in Portuguese and belong to Anderson: everything you
+- Use the Joplin MCP. If a `joplin` MCP is configured (direct connection inside the
+  homelab), **use it and ignore the claude.ai connector Fairy-panga MCP**: the direct
+  one always has the server's current tools. Otherwise use Fairy-panga MCP. Notes are
+  in Portuguese and belong to Anderson: everything you
   write in them is in Brazilian Portuguese.
 - Notebooks where tasks live (names are exact, typos included):
   - `**Pŕoximas Tarefas` (id `6cbca51d3f9f4ec5bb0825c9a67c5695`): one note per next action.
@@ -71,9 +73,8 @@ When every step is ticked, the full suite and lint are green and the real
 verification is done:
 
 1. **Screenshots.** Take the ones that prove the feature works (the main screens,
-   before/after for bugs, the emulator for Android). Prefer JPEG in Playwright
-   screenshots. Shrink each one with `evidence-shrink <file>...` and keep each upload
-   under ~300 KB; if one is still too big, crop it to the relevant area.
+   before/after for bugs, the emulator for Android), with descriptive file names like
+   `login-erro-senha.png`.
 2. **Append the report** to the note from the `Source:` line of the feature file
    (read it again first; Anderson may have edited it meanwhile):
 
@@ -100,9 +101,17 @@ verification is done:
    - [ ] Aprovado para merge na main
    ```
 
-3. **Attach the screenshots** with `attach_file` (`data_base64` of the shrunk JPEG,
-   a descriptive `filename` like `login-erro-senha.jpg`). Each attachment adds its
-   link at the end of the note, right after the report.
+3. **Attach the screenshots**, one by one. Each attachment adds its link at the end
+   of the note, right after the report.
+   - **Preferred: `prepare_upload`** with the note id. It returns a one-time `curl`
+     command; run it with the screenshot's path. The file goes to the server as is,
+     no base64 and no size worries. If the command's URL is not reachable from here
+     (e.g. a `*.ts.net` address), swap its host for the one in the `joplin` MCP URL
+     (`http://joplin-mcp:8080`) and tell Anderson.
+   - **Fallback, only if `prepare_upload` is not available:** `attach_file` with
+     `data_base64`. Long base64 gets corrupted, so shrink the image first with
+     `evidence-shrink <file>` and keep it small; check the result with
+     `download_attachment`.
 4. Tell Anderson, in Portuguese, that the task is done and waiting for his approval
    in Joplin, with one line on what changed.
 
