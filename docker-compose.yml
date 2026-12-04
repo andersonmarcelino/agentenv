@@ -1,0 +1,206 @@
+# agentenv - agentic development environment
+#
+# Included in the homelab's main compose with:
+#   include:
+#     - /serve/agentenv/docker-compose.yml
+#
+# Rede agentnet (172.30.0.0/24):
+#   .10 devbox          Claude Code + inner dockerd (Sysbox) + tailscale
+#   .30 browser         Chromium with a web UI (Selkies) + CDP
+#   .31 playwright-mcp  MCP that drives the browser over CDP
+#   .40 android         Android emulator (KVM) + noVNC + adb
+#
+# No port is published on the host: outside access goes through the
+# tailnet, at hostname ${TS_HOSTNAME} (default "agentenv").
+
+name: agentenv
+
+x-tz: &tz
+  TZ: ${TZ:-America/Sao_Paulo}
+
+services:
+  devbox:
+    build: ./devbox
+    image: agentenv/devbox:latest
+    container_name: agentenv-devbox
+    hostname: ${TS_HOSTNAME:-agentenv}
+    runtime: sysbox-runc
+    restart: always
+    environment:
+      <<: *tz
+      RC_NAME: ${RC_NAME:-agentenv}
+      RC_SPAWN: ${RC_SPAWN:-same-dir}
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-agentenv}
+      GIT_HOST: ${GIT_HOST:-homelab.andersonmarcelino.com.br}
+      GIT_SSH_PORT: ${GIT_SSH_PORT:-22}
+      GIT_REPO_DIR: ${GIT_REPO_DIR:-git}
+      GIT_AGENT_NAME: ${GIT_AGENT_NAME:-agentenv (Claude)}
+      GIT_AGENT_EMAIL: ${GIT_AGENT_EMAIL:-agentenv@homelab.local}
+      BROWSER_IP: 172.30.0.30
+      BROWSER_CDP_PORT: "9223"
+      ANDROID_IP: 172.30.0.40
+      PLAYWRIGHT_MCP_URL: http://172.30.0.31:8931/mcp
+      JOPLIN_MCP_URL: ${JOPLIN_MCP_URL:-}
+      JOPLIN_MCP_HEADER: ${JOPLIN_MCP_HEADER:-}
+      UNITY_EMAIL: ${UNITY_EMAIL:-}
+      UNITY_PASSWORD: ${UNITY_PASSWORD:-}
+    extra_hosts:
+      # the git server name resolves to the host (avoids relying on NAT loopback)
+      - "${GIT_HOST:-homelab.andersonmarcelino.com.br}:host-gateway"
+    volumes:
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace:/workspace
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/claude:/home/agent/.claude
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/ssh:/home/agent/.ssh
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/docker:/var/lib/docker
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/tailscale:/var/lib/tailscale
+      - ./secrets:/secrets:ro
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.10
+      joplin:
+
+  browser:
+    image: linuxserver/chromium:latest   # Docker Hub mirror of lscr.io/ghcr.io
+    container_name: agentenv-browser
+    # fixed hostname: Chromium's profile lock records it, and with a new random
+    # hostname after a recreate Chromium refuses to open the profile
+    hostname: agentenv-browser
+    restart: always
+    shm_size: "1gb"
+    environment:
+      <<: *tz
+      PUID: "1000"
+      PGID: "1000"
+      CUSTOM_USER: ${BROWSER_USER:-agent}
+      PASSWORD: ${BROWSER_PASSWORD:-change-this-password}
+      # CDP only listens on 127.0.0.1; the browser-cdp sidecar exposes it on the network.
+      # Dedicated profile: recent Chrome ignores the debug port on the default profile.
+      CHROME_CLI: --remote-debugging-port=9222 --user-data-dir=/config/cdp-profile --no-first-run
+    volumes:
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/browser:/config
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.30
+
+  browser-cdp:
+    image: alpine/socat:latest
+    container_name: agentenv-browser-cdp
+    restart: always
+    network_mode: "service:browser"
+    command: TCP-LISTEN:9223,fork,reuseaddr TCP:127.0.0.1:9222
+    depends_on: [browser]
+
+  playwright-mcp:
+    image: mcr.microsoft.com/playwright/mcp:latest
+    container_name: agentenv-playwright-mcp
+    restart: always
+    init: true
+    entrypoint: ["node"]
+    command:
+      - /app/cli.js
+      - --cdp-endpoint=http://172.30.0.30:9223
+      - --port=8931
+      - --host=0.0.0.0
+      - --allowed-hosts=*
+      - --output-dir=/output
+    volumes:
+      # screenshots show up for the agent in /workspace/.artifacts/playwright
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace/.artifacts/playwright:/output
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.31
+    depends_on: [browser-cdp]
+
+  android:
+    image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
+    container_name: agentenv-android
+    restart: always
+    # Start-up wrapper, running as root.
+    # 1. Cleans what an unclean shutdown (host reboot) leaves in this restarted
+    #    container: the root line the image's start-up drops from /etc/passwd (sudo
+    #    breaks and the image's chown of /dev/kvm fails), the emulator's *.lock files,
+    #    and the X server's /tmp/.X0-lock and socket.
+    # 2. Hands /dev/kvm to the emulator user and runs the image's start script as
+    #    androidusr.
+    # 3. Watchdog: right after boot the emulator can start before the virtual display
+    #    is ready and die (Qt "xcb" error), and the image never retries. If Android has
+    #    not finished booting after 5 min, or stops answering later, for 3 checks in a
+    #    row, exit so Docker restarts the container (restart: always) and it tries again.
+    user: "0"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        grep -q '^root:' /etc/passwd || sed -i '1i root:x:0:0:root:/root:/bin/bash' /etc/passwd
+        chown 1300:1301 /dev/kvm
+        rm -f /home/androidusr/emulator/*.lock
+        rm -f /tmp/.X*-lock /tmp/.X11-unix/X*
+        runuser -u androidusr -- env HOME=/home/androidusr USER=androidusr LOGNAME=androidusr \
+          /home/androidusr/docker-android/mixins/scripts/run.sh &
+        pid=$$!
+        trap 'kill $$pid 2>/dev/null; exit 0' TERM INT
+        sleep 300 & wait $$!
+        fails=0
+        while kill -0 $$pid 2>/dev/null; do
+          if runuser -u androidusr -- env HOME=/home/androidusr timeout 20 \
+               adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then
+            fails=0
+          else
+            fails=$$((fails+1))
+            echo "agentenv watchdog: Android not ready ($$fails/3)"
+          fi
+          if [ $$fails -ge 3 ]; then
+            echo "agentenv watchdog: restarting the container"
+            kill $$pid; sleep 5; exit 1
+          fi
+          sleep 60 & wait $$!
+        done
+        exit 1
+    devices:
+      - /dev/kvm
+    # host's kvm group, so the emulator user can open /dev/kvm (root:kvm 660)
+    group_add:
+      - "${KVM_GID:-kvm}"   # set by host/setup.sh
+    environment:
+      <<: *tz
+      EMULATOR_DEVICE: ${ANDROID_DEVICE:-Samsung Galaxy S10}
+      WEB_VNC: "true"
+      VNC_PASSWORD: ${ANDROID_VNC_PASSWORD:-}
+      EMULATOR_GPU: ${ANDROID_GPU:-software}
+      EMULATOR_DATA_PARTITION: ${ANDROID_DATA_PARTITION:-4g}
+    volumes:
+      # named volume, not a bind mount: Docker seeds it from the image, which keeps
+      # the image's start scripts that live under /home/androidusr. After upgrading
+      # the image, drop it: docker compose rm -sf android && docker volume rm agentenv-android-data
+      - android-data:/home/androidusr
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.40
+    # NVIDIA GPU (phase 4, optional): uncomment and set ANDROID_GPU=host in .env
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu, compute, graphics, utility, display]
+
+volumes:
+  # created by host/setup.sh, so it belongs to no compose project and the same
+  # volume is used standalone or included in the main compose
+  android-data:
+    name: agentenv-android-data
+    external: true
+
+networks:
+  agentnet:
+    name: agentnet
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  # Network shared only by devbox and joplin-mcp (created by host/setup.sh).
+  # The devbox does NOT join the homelab's default network (postgres etc.).
+  joplin:
+    name: agentenv-joplin
+    external: true

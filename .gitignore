@@ -1,0 +1,6 @@
+# secrets and local data never go into the repo
+.env
+secrets/*
+!secrets/README.md
+data/
+*.ulf

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Registers (or refreshes) the agent's MCP servers at user scope.
+# Runs as the agent user on every container start. Empty variables = MCP off.
+set -u
+
+readd() { # name, rest of the `claude mcp add` arguments
+  local name=$1; shift
+  claude mcp remove -s user "$name" >/dev/null 2>&1 || true
+  if claude mcp add -s user "$@" >/dev/null 2>&1; then
+    echo "[mcp] $name registered"
+  else
+    echo "[mcp] failed to register $name"
+  fi
+}
+
+drop() { # remove a managed MCP that is no longer configured
+  claude mcp remove -s user "$1" >/dev/null 2>&1 && echo "[mcp] $1 removed (not configured)"
+  return 0
+}
+
+# Browser: Playwright MCP driving the browser container's Chromium over CDP
+if [ -n "${PLAYWRIGHT_MCP_URL:-}" ]; then
+  readd playwright -t http playwright "$PLAYWRIGHT_MCP_URL"
+else
+  drop playwright
+fi
+
+# Joplin: the joplin-mcp already running in the homelab
+if [ -n "${JOPLIN_MCP_URL:-}" ]; then
+  if [ -n "${JOPLIN_MCP_HEADER:-}" ]; then
+    # full header line, e.g. "x-api-key: <key>" or "Authorization: Bearer <token>"
+    readd joplin -t http joplin "$JOPLIN_MCP_URL" -H "${JOPLIN_MCP_HEADER}"
+  else
+    readd joplin -t http joplin "$JOPLIN_MCP_URL"
+  fi
+else
+  # default: the claude.ai Joplin connector, inherited from the logged-in account
+  drop joplin
+fi
+exit 0

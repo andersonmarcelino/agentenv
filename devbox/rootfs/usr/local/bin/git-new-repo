@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Creates a bare repo on the homelab git server and (optionally) wires the current folder to it.
+# Usage: git-new-repo <name> [--add-remote]
+set -euo pipefail
+name="${1:?usage: git-new-repo <name> [--add-remote]}"
+host="${GIT_HOST:-homelab.andersonmarcelino.com.br}"
+dir="${GIT_REPO_DIR:-git}"
+ssh "$host" create-repo "$name"
+url="git@${host}:${dir}/${name%.git}.git"
+echo "remote: $url"
+if [ "${2:-}" = "--add-remote" ]; then
+  git remote add origin "$url" 2>/dev/null || git remote set-url origin "$url"
+  echo "origin -> $url"
+fi

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Shortcuts for the Android emulator (agentenv-android container).
+#   android connect                 connect adb to the emulator
+#   android install <apk>           install (replace) an APK
+#   android shot [file.png]         screenshot (default: /workspace/.artifacts/android/<date>.png)
+#   android ui                      dump the UI tree (XML) to find buttons
+#   android tap <x> <y>             tap
+#   android text "<text>"           type text
+#   android key <KEYCODE>           e.g. BACK, HOME, ENTER
+#   android logcat [filter]         logcat (Ctrl+C to stop)
+#   android url <url>               open a URL (e.g. http://172.30.0.10:3000)
+#   android reset                   uninstall third-party apps and go home
+set -euo pipefail
+DEV="${ANDROID_IP:-172.30.0.40}:5555"
+adb_() { adb -s "$DEV" "$@"; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  connect) adb connect "$DEV"; adb_ wait-for-device; adb_ shell getprop sys.boot_completed ;;
+  install) adb_ install -r -g "${1:?apk}" ;;
+  shot)
+    out="${1:-/workspace/.artifacts/android/$(date +%Y%m%d-%H%M%S).png}"
+    mkdir -p "$(dirname "$out")"
+    adb_ exec-out screencap -p > "$out"
+    echo "$out" ;;
+  ui) adb_ shell uiautomator dump /sdcard/ui.xml >/dev/null && adb_ exec-out cat /sdcard/ui.xml ;;
+  tap) adb_ shell input tap "$1" "$2" ;;
+  text) adb_ shell input text "$(printf '%s' "$1" | sed 's/ /%s/g')" ;;
+  key) adb_ shell input keyevent "KEYCODE_${1#KEYCODE_}" ;;
+  logcat) if [ -n "${1:-}" ]; then adb_ logcat | grep --line-buffered -i "$1"; else adb_ logcat; fi ;;
+  url) adb_ shell am start -a android.intent.action.VIEW -d "$1" ;;
+  reset)
+    for p in $(adb_ shell pm list packages -3 | sed 's/package://' | tr -d '\r'); do adb_ uninstall "$p" >/dev/null || true; done
+    adb_ shell input keyevent KEYCODE_HOME ;;
+  *) sed -n '2,13p' "$0" ;;
+esac
