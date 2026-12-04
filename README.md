@@ -157,7 +157,9 @@ Everything lives in `AGENTENV_DATA` (default `/serve/data/agentenv`):
 | `ssh/` | the agent's SSH key |
 | `docker/` | inner Docker images and containers |
 | `tailscale/` | tailnet node state |
-| `browser/`, `android/` | Chromium and emulator profiles |
+| `browser/` | Chromium profile |
+
+The emulator's data lives in the named Docker volume `agentenv_android-data`.
 
 ## Repo layout
 

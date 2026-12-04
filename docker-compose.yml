@@ -115,6 +115,9 @@ services:
     restart: always
     devices:
       - /dev/kvm
+    # host's kvm group, so the emulator user can open /dev/kvm (root:kvm 660)
+    group_add:
+      - "${KVM_GID:-kvm}"   # set by host/setup.sh
     environment:
       <<: *tz
       EMULATOR_DEVICE: ${ANDROID_DEVICE:-Samsung Galaxy S10}
@@ -123,7 +126,10 @@ services:
       EMULATOR_GPU: ${ANDROID_GPU:-software}
       EMULATOR_DATA_PARTITION: ${ANDROID_DATA_PARTITION:-4g}
     volumes:
-      - ${AGENTENV_DATA:-/serve/data/agentenv}/android:/home/androidusr
+      # named volume, not a bind mount: Docker seeds it from the image, which keeps
+      # the image's start scripts that live under /home/androidusr. After upgrading
+      # the image, drop it: docker compose rm -sf android && docker volume rm agentenv_android-data
+      - android-data:/home/androidusr
     networks:
       agentnet:
         ipv4_address: 172.30.0.40
@@ -135,6 +141,9 @@ services:
     #         - driver: nvidia
     #           count: all
     #           capabilities: [gpu, compute, graphics, utility, display]
+
+volumes:
+  android-data:
 
 networks:
   agentnet:

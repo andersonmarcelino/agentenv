@@ -116,14 +116,14 @@ chown -R "$AGENT:$AGENT" "$CLAUDE_CONFIG_DIR"
 as_agent /usr/local/bin/agentenv-mcp-sync || log "warning: failed to sync MCP servers"
 
 # ---------------------------------------------------------------------------
-# 7. adb: connect to the emulator once it is up (non-blocking)
+# 7. adb: (re)connect to the emulator whenever it is up; called by the
+#    supervision loop, so the order in which containers start doesn't matter
 # ---------------------------------------------------------------------------
-if [ -n "${ANDROID_IP:-}" ]; then
-  ( for _ in $(seq 1 60); do
-      as_agent adb connect "${ANDROID_IP}:5555" 2>/dev/null | grep -q connected && break
-      sleep 10
-    done ) >/dev/null 2>&1 &
-fi
+ensure_adb() {
+  [ -n "${ANDROID_IP:-}" ] || return 0
+  as_agent adb devices 2>/dev/null | grep -q "^${ANDROID_IP}:5555[[:space:]]*device" && return 0
+  timeout 5 as_agent adb connect "${ANDROID_IP}:5555" >/dev/null 2>&1 || true
+}
 
 # ---------------------------------------------------------------------------
 # 8. Claude Code in tmux + supervision
@@ -143,4 +143,5 @@ while true; do
   sleep 30 & wait $!
   docker info >/dev/null 2>&1 || start_dockerd
   ensure_tmux
+  ensure_adb
 done

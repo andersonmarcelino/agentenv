@@ -15,13 +15,22 @@ if [ ! -f .env ]; then
   chmod 600 .env
   echo "created .env (edit it before starting)"
 fi
+# host's kvm group id, needed by the android emulator container
+KVM_GID_HOST=$(getent group kvm | cut -d: -f3)
+if [ -n "$KVM_GID_HOST" ]; then
+  if grep -q '^KVM_GID=' .env; then
+    sed -i "s|^KVM_GID=.*|KVM_GID=$KVM_GID_HOST|" .env
+  else
+    echo "KVM_GID=$KVM_GID_HOST" >> .env
+  fi
+fi
 set -a; . ./.env; set +a
 DATA="${AGENTENV_DATA:-/serve/data/agentenv}"
 
-for d in workspace workspace/.artifacts/playwright claude ssh docker tailscale browser android; do
+for d in workspace workspace/.artifacts/playwright claude ssh docker tailscale browser; do
   mkdir -p "$DATA/$d"
 done
-chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/browser" "$DATA/android"
+chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/browser"
 chmod 700 "$DATA/ssh"
 mkdir -p secrets && chmod 700 secrets
 echo "data in $DATA"
