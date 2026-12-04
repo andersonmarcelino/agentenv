@@ -11,6 +11,11 @@
 # Your services' data lives in bind mounts (/serve/data/...), so
 # `docker compose down` deletes nothing: containers are recreated on `up`.
 #
+# The Sysbox installer refuses to run when it needs to restart Docker and any
+# container exists (even stopped ones). To avoid that restart, this script first
+# writes "bip" and "default-address-pools" to /etc/docker/daemon.json with the
+# values Docker already uses, so nothing changes for existing networks.
+#
 # Usage:  sudo ./host/install-sysbox.sh [/path/docker-compose.yml]
 set -euo pipefail
 
@@ -37,23 +42,35 @@ else
   echo "(compare the sha256 above with the one on the release page, or run with SYSBOX_SHA256=... to verify automatically)"
 fi
 
-echo "== Backing up /etc/docker/daemon.json"
-[ -f /etc/docker/daemon.json ] && cp -a /etc/docker/daemon.json "/etc/docker/daemon.json.bak.$(date +%s)"
-
-echo "== Stopping the main compose: $MAIN_COMPOSE"
-if [ -f "$MAIN_COMPOSE" ]; then
-  docker compose -f "$MAIN_COMPOSE" down
-fi
-left=$(docker ps -q | wc -l)
-if [ "$left" -gt 0 ]; then
-  echo "There are still $left containers running outside the compose:"; docker ps --format '  {{.Names}}'
-  read -rp "Stop them all now? [y/N] " ans
-  [ "${ans,,}" = "y" ] && docker stop $(docker ps -q)
-fi
-
-echo "== Installing"
+echo "== Installing jq"
 apt-get update
 apt-get install -y jq
+
+echo "== Pinning bip/default-address-pools in /etc/docker/daemon.json (avoids a Docker restart)"
+DJ=/etc/docker/daemon.json
+[ -f "$DJ" ] || echo '{}' > "$DJ"
+cp -a "$DJ" "$DJ.bak.$(date +%s)"
+if ! jq -e 'has("bip") and has("default-address-pools")' "$DJ" >/dev/null; then
+  BIP=$(ip -4 -o addr show docker0 2>/dev/null | awk '{print $4}')
+  BIP="${BIP:-172.17.0.1/16}"
+  jq --arg bip "$BIP" '
+    (if has("bip") then . else . + {bip: $bip} end)
+    | (if has("default-address-pools") then . else . + {"default-address-pools": [
+        {base: "172.16.0.0/12", size: 16}, {base: "192.168.0.0/16", size: 20}]} end)
+  ' "$DJ" > "$DJ.new" && mv "$DJ.new" "$DJ"
+  echo "bip=$BIP (same as the current docker0)"
+fi
+
+echo "== Stopping the main compose: $MAIN_COMPOSE"
+restore() { if [ -f "$MAIN_COMPOSE" ]; then docker compose -f "$MAIN_COMPOSE" up -d; fi; }
+if [ -f "$MAIN_COMPOSE" ]; then
+  docker compose -f "$MAIN_COMPOSE" down
+  # bring the services back even if something below fails
+  trap 'echo "== Restoring the main compose"; restore; rm -rf "$tmp"' EXIT
+fi
+
+echo "== Installing Sysbox"
+chmod 755 "$tmp"; chmod 644 "$tmp/$DEB"
 apt-get install -y "$tmp/$DEB"
 
 echo "== Checking"
@@ -67,7 +84,4 @@ docker run --rm --runtime=sysbox-runc nestybox/alpine-docker sh -c 'dockerd >/de
   && echo "OK: Docker-in-Docker without --privileged works" \
   || echo "WARNING: test failed; check 'journalctl -u sysbox'"
 
-echo "== Bringing the main compose back up"
-[ -f "$MAIN_COMPOSE" ] && docker compose -f "$MAIN_COMPOSE" up -d
-
-echo "Done."
+echo "Done (the main compose is brought back up on exit)."
