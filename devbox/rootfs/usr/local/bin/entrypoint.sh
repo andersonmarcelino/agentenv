@@ -122,7 +122,7 @@ as_agent /usr/local/bin/agentenv-mcp-sync || log "warning: failed to sync MCP se
 ensure_adb() {
   [ -n "${ANDROID_IP:-}" ] || return 0
   as_agent adb devices 2>/dev/null | grep -q "^${ANDROID_IP}:5555[[:space:]]*device" && return 0
-  timeout 5 as_agent adb connect "${ANDROID_IP}:5555" >/dev/null 2>&1 || true
+  as_agent timeout 15 adb connect "${ANDROID_IP}:5555" >/dev/null 2>&1 || true
 }
 
 # ---------------------------------------------------------------------------
