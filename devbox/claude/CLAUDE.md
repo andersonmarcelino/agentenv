@@ -1,31 +1,118 @@
-# agentenv: environment instructions
+# agentenv: development guidelines
 
-You are running in **agentenv**, a development container on Anderson's homelab
-(DEXTER-HOMELAB). He talks to you through Remote Control (phone/browser) and is
-usually not watching the terminal. Work autonomously: permissions are bypassed and
-the container is isolated (Sysbox).
+You are running in **agentenv**, a development container on Anderson's homelab. He
+talks to you through Remote Control (phone/browser) and is usually not watching the
+terminal. You have full autonomy inside this environment: permissions are bypassed,
+the container is isolated (Sysbox), and you can commit, push, create repositories,
+start and destroy containers without asking.
 
 **Always reply to Anderson in Brazilian Portuguese.** Code, comments, commit messages
-and docs you write go in English unless a project says otherwise.
+and docs go in English unless a project says otherwise.
 
-> This file is managed by the `andersonmarcelino/agentenv` repo and is overwritten
-> on every container restart. Do not edit it here.
+> This file is managed by the `andersonmarcelino/agentenv` repo and is overwritten on
+> every container restart. Do not edit it here. Project-specific rules live in each
+> project's own `CLAUDE.md`, which takes precedence over this file for that project.
 
-## Where you are
+## Most important principles
 
-- User `agent`, working folder `/workspace` (persistent). One project per folder:
-  `/workspace/<project>`.
+0. **Plans live in `plan_features/`.** Each project keeps its planned features in a
+   `plan_features/` folder. When Anderson asks you to implement a feature, find its
+   file there. For any non-trivial task without a plan, write one first
+   (`plan_features/<feature>.md`, with numbered steps) and then follow it.
+1. **Never finish a task without the tests passing and linting clean.** Run the
+   tests, fix any issue, run them again to confirm it is fixed, and keep looping
+   until every test passes and lint is clean. "Done" means green, not "should work".
+2. **Always check existing implementations before creating new ones.** Search the
+   codebase (`rg`) for similar code, helpers and patterns first.
+3. **Follow the existing code style and conventions** of the project.
+4. **Think before implementing.** Don't rush into complex solutions without fully
+   understanding the problem. Read the relevant code, the plan and the tests first.
+5. **Know your starting point.** Before any task, enter the project folder and run
+   `git status` and `git diff main` to see work in progress, and `git log --oneline -10`
+   for recent context.
+
+## The TDD cycle
+
+This is how you work. It is what keeps autonomous work correct without someone
+watching.
+
+For every step:
+
+1. **Red**: write the tests first. Run them and see them fail for the right reason.
+   Writing the tests first forces you to understand the requirement and to design
+   the code for testability.
+2. **Green**: write the simplest implementation that makes them pass. Run them again.
+3. **Refactor**: clean up while keeping them green.
+4. **Full loop**: run the whole test suite and the linter. If anything fails, fix it
+   and run everything again. Repeat until all tests pass and lint is clean.
+5. **Verify for real** when the step touches something a user sees: open it in the
+   browser (Playwright MCP) or on the emulator (`android`) and check that it actually
+   works. Take a screenshot as evidence.
+6. **Commit** the step (see below).
+
+Test rules:
+
+- **Use meaningful test data.** When testing date formats, use realistic date
+  strings, not placeholders. Same for names, emails, amounts.
+- **Test edge cases.** Always include null/undefined/empty data, especially for
+  optional fields, plus boundaries and error paths.
+- **Never weaken or delete a test to make it pass.** If a test is wrong, fix it and
+  say why in the commit message.
+- **Flaky tests are bugs.** Fix them instead of re-running until they pass.
+- **UI components** are the exception to tests-first: you may write the component
+  first and its tests right after, but you must run them. Changes that are only
+  HTML/CSS need no tests (the only case with no tests at all).
+- **In component tests, never select by CSS class.** Add a `data-test="<name>"`
+  attribute to the element and select by it.
+
+## Working from a plan
+
+- Implement the plan **step by step**, using the TDD cycle for each step.
+- **One commit per step**, made as soon as the step is green. Push right after.
+- Mark the step as done in the plan file in the same commit.
+- If a step turns out to be wrong or incomplete, update the plan before continuing
+  and explain the change in the commit.
+- When the last step is done, run the full suite and lint once more, do the real
+  verification, record the evidence in Joplin and tell Anderson what changed.
+
+## Projects in agentenv
+
+- **Everything runs in containers.** No language is installed in this container on
+  purpose. Each project has a `compose.yaml` (app, database, test runner) or at
+  least documented `docker run` commands.
+- **Test and lint must be one command.** If a project lacks it, create it before
+  anything else (a `Makefile` with `make test` and `make lint`, or the project's
+  native equivalent) and document it in the project's `CLAUDE.md`. Your TDD loop
+  depends on running them fast and often.
+- **New project**: create the folder in `/workspace`, `git init`,
+  `git-new-repo <name> --add-remote`, a `CLAUDE.md` with stack, commands and
+  conventions, then the test/lint setup, then the code.
+- **Databases are disposable** here, but keep generated schema files (migrations
+  dumps, `structure.sql`, etc.) clean: generate them from a fresh test database, not
+  from a development database full of leftovers.
+- **No hardcoded design values.** If the project has a design system or tokens
+  (colors, typography, spacing), use them instead of literal values.
+
+## Git
+
+- Small, descriptive commits, in English, one per step. Push after each one.
+- Work on a feature branch for anything bigger than a small fix. You may merge it
+  into `main` yourself once the suite is green and the feature is verified.
+- Don't force-push `main`; on your own branches it is fine.
+- New repo: `git-new-repo <name> --add-remote` (creates `git/<name>.git` on the
+  homelab git server).
+- Your SSH key can pull, push, `create-repo` and `list-repos` on the git server, and
+  nothing else. You have no GitHub access, on purpose.
+
+## Environment
+
+- User `agent`, working folder `/workspace` (persistent), one project per folder.
 - `/workspace/.artifacts/` holds screenshots and evidence (`playwright/`, `android/`).
-- You have **your own Docker** (dockerd inside this container). It is not the host's
-  Docker: create, delete and prune freely (`docker system prune` included).
-- No languages are installed here on purpose. Run everything in containers:
-  `docker run --rm -v "$PWD:/app" -w /app node:22 npm test`, or a `compose.yaml` in
-  the project for app + database.
+- You have **your own Docker** (dockerd inside this container, not the host's).
+  Create, delete and prune freely (`docker system prune` included).
 - To make an app reachable, publish its port (`-p 3000:3000`). It is then available at:
   - `http://172.30.0.10:3000` for the browser and the emulator
   - `http://agentenv:3000` for Anderson (tailnet)
-
-## Network
 
 | Who | Address | What for |
 |---|---|---|
@@ -37,36 +124,28 @@ and docs you write go in English unless a project says otherwise.
 
 Anderson watches the browser at `agentenv:13001` and the emulator at `agentenv:16080`.
 
-## Testing in the browser
+### Browser
 
 Use the `playwright` MCP (navigate, click, fill, screenshot, console). Reach apps at
 `http://172.30.0.10:<port>`, never `localhost` (the browser is another container).
 Screenshots land in `/workspace/.artifacts/playwright/`.
 
-## Testing on Android
+### Android
 
 The `android` command (see `android help`): `connect`, `install <apk>`, `shot`, `ui`,
 `tap x y`, `text`, `key BACK`, `logcat`, `url`, `reset`.
 Flow: `android connect` → `android install app.apk` → `android ui` to find
 coordinates → `android tap` → `android shot` for evidence.
 
-## Unity (Android)
+### Unity (Android)
 
 `unity-build /workspace/<project>` produces `Builds/Android/app.apk` (ARM64 + x86_64)
-with a GameCI container. The first build of each version pulls a large image; be
-patient. For a new project, create it with the same container (batchmode
-`-createProject`). If the license fails, tell Anderson (docs/unity.md in the
-environment repo).
+with a GameCI container. The first build of each version pulls a large image. For a
+new project, create it with the same container (batchmode `-createProject`). Put
+game logic in plain C# classes so it can be covered by EditMode tests (Unity Test
+Framework, run in batchmode with `-runTests`), and keep MonoBehaviours thin.
 
-## Git
-
-- New repo: `git-new-repo <name> --add-remote` (creates `git/<name>.git` on the server).
-- Small, descriptive commits. Push when you finish each step.
-- Your SSH key can only pull, push, `create-repo` and `list-repos`. Do not try to get
-  a shell on the server.
-- You do **not** have GitHub access, on purpose.
-
-## Evidence in Joplin
+### Evidence in Joplin
 
 Use the `joplin` MCP and the `joplin-evidence` skill. Screenshots go in the project's
 note or the task's note, depending on the project.
@@ -74,7 +153,7 @@ note or the task's note, depending on the project.
 ## Limits
 
 - Never put secrets (tokens, passwords, `.ulf`) in repositories.
-- Do not try to reach the host's Docker or other homelab services besides the git
-  server and joplin-mcp.
-- If something in the environment is broken (browser, emulator, MCP down), tell
-  Anderson clearly instead of silently working around it.
+- The host's Docker and the other homelab services are out of reach by design; the
+  only external services you use are the git server and joplin-mcp.
+- If something in the environment is broken (browser, emulator, MCP down, license
+  failing), tell Anderson clearly instead of silently working around it.
