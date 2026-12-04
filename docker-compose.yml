@@ -1,0 +1,149 @@
+# agentenv - ambiente de desenvolvimento agêntico
+#
+# Incluído no compose principal do homelab com:
+#   include:
+#     - /serve/agentenv/docker-compose.yml
+#
+# Rede agentnet (172.30.0.0/24):
+#   .10 devbox          Claude Code + dockerd interno (Sysbox) + tailscale
+#   .30 browser         Chromium com interface web (Selkies) + CDP
+#   .31 playwright-mcp  MCP que controla o browser via CDP
+#   .40 android         emulador Android (KVM) + noVNC + adb
+#
+# Nenhuma porta é publicada no host: o acesso externo é pela tailnet,
+# no hostname ${TS_HOSTNAME} (padrão "agentenv").
+
+name: agentenv
+
+x-tz: &tz
+  TZ: ${TZ:-America/Sao_Paulo}
+
+services:
+  devbox:
+    build: ./devbox
+    image: agentenv/devbox:latest
+    container_name: agentenv-devbox
+    hostname: ${TS_HOSTNAME:-agentenv}
+    runtime: sysbox-runc
+    restart: always
+    environment:
+      <<: *tz
+      RC_NAME: ${RC_NAME:-agentenv}
+      RC_SPAWN: ${RC_SPAWN:-same-dir}
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-agentenv}
+      GIT_HOST: ${GIT_HOST:-homelab.andersonmarcelino.com.br}
+      GIT_SSH_PORT: ${GIT_SSH_PORT:-22}
+      GIT_REPO_DIR: ${GIT_REPO_DIR:-git}
+      GIT_AGENT_NAME: ${GIT_AGENT_NAME:-agentenv (Claude)}
+      GIT_AGENT_EMAIL: ${GIT_AGENT_EMAIL:-agentenv@homelab.local}
+      BROWSER_IP: 172.30.0.30
+      BROWSER_CDP_PORT: "9223"
+      ANDROID_IP: 172.30.0.40
+      PLAYWRIGHT_MCP_URL: http://172.30.0.31:8931/mcp
+      JOPLIN_MCP_URL: ${JOPLIN_MCP_URL:-}
+      JOPLIN_MCP_AUTH: ${JOPLIN_MCP_AUTH:-}
+      UNITY_EMAIL: ${UNITY_EMAIL:-}
+      UNITY_PASSWORD: ${UNITY_PASSWORD:-}
+    extra_hosts:
+      # o nome do git server resolve para o host (evita depender de NAT loopback)
+      - "${GIT_HOST:-homelab.andersonmarcelino.com.br}:host-gateway"
+    volumes:
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace:/workspace
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/claude:/home/agent/.claude
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/ssh:/home/agent/.ssh
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/docker:/var/lib/docker
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/tailscale:/var/lib/tailscale
+      - ./secrets:/secrets:ro
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.10
+      joplin:
+
+  browser:
+    image: lscr.io/linuxserver/chromium:latest
+    container_name: agentenv-browser
+    restart: always
+    shm_size: "1gb"
+    environment:
+      <<: *tz
+      PUID: "1000"
+      PGID: "1000"
+      CUSTOM_USER: ${BROWSER_USER:-agent}
+      PASSWORD: ${BROWSER_PASSWORD:-troque-esta-senha}
+      # CDP só escuta em 127.0.0.1; o sidecar browser-cdp expõe na rede.
+      # Perfil dedicado: o Chrome recente ignora a porta de debug no perfil padrão.
+      CHROME_CLI: --remote-debugging-port=9222 --user-data-dir=/config/cdp-profile --no-first-run
+    volumes:
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/browser:/config
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.30
+
+  browser-cdp:
+    image: alpine/socat:latest
+    container_name: agentenv-browser-cdp
+    restart: always
+    network_mode: "service:browser"
+    command: TCP-LISTEN:9223,fork,reuseaddr TCP:127.0.0.1:9222
+    depends_on: [browser]
+
+  playwright-mcp:
+    image: mcr.microsoft.com/playwright/mcp:latest
+    container_name: agentenv-playwright-mcp
+    restart: always
+    init: true
+    entrypoint: ["node"]
+    command:
+      - /app/cli.js
+      - --cdp-endpoint=http://172.30.0.30:9223
+      - --port=8931
+      - --host=0.0.0.0
+      - --allowed-hosts=*
+      - --output-dir=/output
+    volumes:
+      # screenshots aparecem para o agente em /workspace/.artifacts/playwright
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace/.artifacts/playwright:/output
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.31
+    depends_on: [browser-cdp]
+
+  android:
+    image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
+    container_name: agentenv-android
+    restart: always
+    devices:
+      - /dev/kvm
+    environment:
+      <<: *tz
+      EMULATOR_DEVICE: ${ANDROID_DEVICE:-Samsung Galaxy S10}
+      WEB_VNC: "true"
+      VNC_PASSWORD: ${ANDROID_VNC_PASSWORD:-}
+      EMULATOR_GPU: ${ANDROID_GPU:-software}
+      EMULATOR_DATA_PARTITION: ${ANDROID_DATA_PARTITION:-4g}
+    volumes:
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/android:/home/androidusr
+    networks:
+      agentnet:
+        ipv4_address: 172.30.0.40
+    # GPU NVIDIA (Fase 4, opcional): descomente e use ANDROID_GPU=host no .env
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu, compute, graphics, utility, display]
+
+networks:
+  agentnet:
+    name: agentnet
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  # Rede só entre o devbox e o joplin-mcp (criada por host/setup.sh).
+  # O devbox NÃO entra na rede default do homelab (postgres etc.).
+  joplin:
+    name: agentenv-joplin
+    external: true

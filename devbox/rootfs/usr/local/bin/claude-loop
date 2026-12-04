@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Mantém o Claude Code em modo servidor do Remote Control, para sempre.
+# Roda como usuário agent dentro da sessão tmux "claude".
+#
+# Primeira vez (sem login): abre o claude interativo para você fazer /login,
+# aceitar a confiança na pasta /workspace e sair com /exit. Depois disso o
+# loop passa a rodar `claude remote-control` e reinicia se ele cair
+# (ex.: queda de internet > 10 min). Ao reiniciar, o servidor traz de volta
+# as sessões abertas nas últimas ~4h.
+
+cd /workspace || exit 1
+CREDS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json"
+
+while true; do
+  if [ ! -s "$CREDS" ]; then
+    clear
+    cat <<'EOF'
+==============================================================
+ agentenv: Claude Code ainda não tem login.
+
+ 1. No claude que vai abrir, rode /login e siga o link
+    (escolha a conta da assinatura claude.ai).
+ 2. Aceite confiar na pasta /workspace.
+ 3. Saia com /exit. O Remote Control sobe sozinho em seguida.
+==============================================================
+EOF
+    claude
+    sleep 2
+    continue
+  fi
+
+  echo "[claude-loop $(date '+%F %T')] iniciando claude remote-control"
+  claude remote-control \
+    --name "${RC_NAME:-agentenv}" \
+    --spawn "${RC_SPAWN:-same-dir}" \
+    --permission-mode bypassPermissions
+  code=$?
+  echo "[claude-loop $(date '+%F %T')] remote-control saiu (código $code); reiniciando em 15s"
+  sleep 15
+done
