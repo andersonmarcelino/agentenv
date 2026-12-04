@@ -6,7 +6,7 @@
 #   default output: <project>/Builds/Android/app.apk
 #
 # License: /secrets/Unity_lic.ulf (Unity Personal activated in Unity Hub; see docs/unity.md).
-# Image: unityci/editor:ubuntu-<project version>-android-3 (override with UNITY_IMAGE=...).
+# Image: unityci/editor:ubuntu-<project version>-android-4 (override with UNITY_IMAGE=...).
 set -euo pipefail
 
 proj="$(realpath "${1:?usage: unity-build <project-folder> [output.apk]}")"
@@ -14,7 +14,7 @@ proj="$(realpath "${1:?usage: unity-build <project-folder> [output.apk]}")"
 out_rel="${2:-Builds/Android/app.apk}"
 
 ver=$(sed -n 's/^m_EditorVersion: *//p' "$proj/ProjectSettings/ProjectVersion.txt" | tr -d '\r')
-image="${UNITY_IMAGE:-unityci/editor:ubuntu-${ver}-android-3}"
+image="${UNITY_IMAGE:-unityci/editor:ubuntu-${ver}-android-4}"
 echo "[unity-build] project=$proj version=$ver image=$image"
 
 # agent build script
