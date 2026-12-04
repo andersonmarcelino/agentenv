@@ -79,8 +79,10 @@ docker exec -u agent agentenv-devbox ssh homelab.andersonmarcelino.com.br list-r
 - **Tailscale**: generate an auth key at https://login.tailscale.com/admin/settings/keys,
   put it in `TS_AUTHKEY` in `.env` and run `docker compose up -d devbox`. The node
   shows up as `agentenv`.
-- **Joplin**: see [docs/joplin.md](docs/joplin.md). It connects `joplin-mcp` to the
-  `agentenv-joplin` network and fills in `JOPLIN_MCP_URL`.
+- **Joplin**: nothing to do. Claude Code gets the claude.ai Joplin connector from the
+  account it is logged in with; check with
+  `docker exec -u agent agentenv-devbox claude mcp list`. A direct connection inside
+  the homelab is optional, see [docs/joplin.md](docs/joplin.md).
 
 ### Phases 3 and 4: browser and Android
 
