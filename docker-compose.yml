@@ -116,6 +116,9 @@ services:
     image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
     container_name: agentenv-android
     restart: always
+    # An unclean shutdown (host reboot) leaves the emulator's lock files behind and
+    # the emulator then refuses to start. Remove them, then run the image's start script.
+    entrypoint: ["/bin/sh", "-c", "rm -f /home/androidusr/emulator/*.lock; exec /home/androidusr/docker-android/mixins/scripts/run.sh"]
     devices:
       - /dev/kvm
     # host's kvm group, so the emulator user can open /dev/kvm (root:kvm 660)
