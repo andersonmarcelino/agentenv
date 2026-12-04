@@ -35,7 +35,7 @@ android shot
 ```
 
 - The image is picked from the version in `ProjectSettings/ProjectVersion.txt`:
-  `unityci/editor:ubuntu-<version>-android-3`. To force another one, set
+  `unityci/editor:ubuntu-<version>-android-4`. To force another one, set
   `UNITY_IMAGE=...`. Check that the tag exists at https://hub.docker.com/r/unityci/editor/tags.
 - `Assets/Editor/AgentBuild.cs` is copied into the project if missing. It builds
   IL2CPP with ARM64 + x86_64 (x86_64 for the emulator).
