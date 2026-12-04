@@ -13,9 +13,16 @@ readd() { # name, rest of the `claude mcp add` arguments
   fi
 }
 
+drop() { # remove a managed MCP that is no longer configured
+  claude mcp remove -s user "$1" >/dev/null 2>&1 && echo "[mcp] $1 removed (not configured)"
+  return 0
+}
+
 # Browser: Playwright MCP driving the browser container's Chromium over CDP
 if [ -n "${PLAYWRIGHT_MCP_URL:-}" ]; then
   readd playwright -t http playwright "$PLAYWRIGHT_MCP_URL"
+else
+  drop playwright
 fi
 
 # Joplin: the joplin-mcp already running in the homelab
@@ -26,5 +33,8 @@ if [ -n "${JOPLIN_MCP_URL:-}" ]; then
   else
     readd joplin -t http joplin "$JOPLIN_MCP_URL"
   fi
+else
+  # default: the claude.ai Joplin connector, inherited from the logged-in account
+  drop joplin
 fi
 exit 0
