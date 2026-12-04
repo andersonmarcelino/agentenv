@@ -116,15 +116,17 @@ services:
     image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
     container_name: agentenv-android
     restart: always
-    # After a host reboot Docker restarts this same container, with leftovers from
-    # the unclean shutdown that stop the emulator from starting:
-    #   - the image's start-up loses the root line of /etc/passwd, so sudo breaks
-    #     and the image's `sudo chown 1300:1301 /dev/kvm` fails;
-    #   - the emulator's *.lock files ("another instance is running");
-    #   - the X server's /tmp/.X0-lock and socket, so the virtual display :0
-    #     never comes up and the emulator fails with the Qt "xcb" error.
-    # Start as root, clean all of that, hand /dev/kvm to the emulator user, then
-    # run the image's start script as androidusr.
+    # Start-up wrapper, running as root.
+    # 1. Cleans what an unclean shutdown (host reboot) leaves in this restarted
+    #    container: the root line the image's start-up drops from /etc/passwd (sudo
+    #    breaks and the image's chown of /dev/kvm fails), the emulator's *.lock files,
+    #    and the X server's /tmp/.X0-lock and socket.
+    # 2. Hands /dev/kvm to the emulator user and runs the image's start script as
+    #    androidusr.
+    # 3. Watchdog: right after boot the emulator can start before the virtual display
+    #    is ready and die (Qt "xcb" error), and the image never retries. If Android has
+    #    not finished booting after 5 min, or stops answering later, for 3 checks in a
+    #    row, exit so Docker restarts the container (restart: always) and it tries again.
     user: "0"
     entrypoint:
       - /bin/sh
@@ -134,8 +136,27 @@ services:
         chown 1300:1301 /dev/kvm
         rm -f /home/androidusr/emulator/*.lock
         rm -f /tmp/.X*-lock /tmp/.X11-unix/X*
-        exec runuser -u androidusr -- env HOME=/home/androidusr USER=androidusr LOGNAME=androidusr \
-          /home/androidusr/docker-android/mixins/scripts/run.sh
+        runuser -u androidusr -- env HOME=/home/androidusr USER=androidusr LOGNAME=androidusr \
+          /home/androidusr/docker-android/mixins/scripts/run.sh &
+        pid=$$!
+        trap 'kill $$pid 2>/dev/null; exit 0' TERM INT
+        sleep 300 & wait $$!
+        fails=0
+        while kill -0 $$pid 2>/dev/null; do
+          if runuser -u androidusr -- env HOME=/home/androidusr timeout 20 \
+               adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then
+            fails=0
+          else
+            fails=$$((fails+1))
+            echo "agentenv watchdog: Android not ready ($$fails/3)"
+          fi
+          if [ $$fails -ge 3 ]; then
+            echo "agentenv watchdog: restarting the container"
+            kill $$pid; sleep 5; exit 1
+          fi
+          sleep 60 & wait $$!
+        done
+        exit 1
     devices:
       - /dev/kvm
     # host's kvm group, so the emulator user can open /dev/kvm (root:kvm 660)
