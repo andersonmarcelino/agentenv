@@ -17,7 +17,18 @@ if [ -n "${BROWSER_IP:-}" ]; then
   curl -fs "http://${BROWSER_IP}:${BROWSER_CDP_PORT:-9223}/json/version" >/dev/null && ok "browser CDP ${BROWSER_IP}:${BROWSER_CDP_PORT:-9223}" || bad "browser CDP"
 fi
 if [ -n "${ANDROID_IP:-}" ]; then
-  runuser -u agent -- adb devices 2>/dev/null | grep -q "${ANDROID_IP}:5555.*device$" && ok "emulator via adb" || bad "emulator via adb (may still be booting)"
+  if runuser -u agent -- adb devices 2>/dev/null | grep -q "${ANDROID_IP}:5555.*device$"; then
+    ok "emulator via adb"
+    gles=$(runuser -u agent -- timeout 15 adb -s "${ANDROID_IP}:5555" shell dumpsys SurfaceFlinger 2>/dev/null \
+      | grep -m1 GLES | tr -d '\r' | sed 's/^ *GLES: *//')
+    case "$gles" in
+      "") bad "emulator renderer unknown" ;;
+      *SwiftShader*|*llvmpipe*|*softpipe*) bad "emulator renders on the CPU: $gles (see ANDROID_GPU in .env)" ;;
+      *) ok "emulator renderer: $gles" ;;
+    esac
+  else
+    bad "emulator via adb (may still be booting)"
+  fi
 fi
 
 GIT_HOST="${GIT_HOST:-homelab.andersonmarcelino.com.br}"
