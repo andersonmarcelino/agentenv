@@ -11,6 +11,11 @@ Joplin note. You pick the task up from that note, plan it, build it, and report 
 approves the merge into `main`. The note is the single place where the task starts
 and ends.
 
+**You never stop to ask questions**, from Start to Finish. When something is unclear,
+infer the most reasonable answer, keep going, and record it as a pending item in the
+feature file's `## Pending review` section (format in `CLAUDE.md`, "Pending items").
+They all reach Anderson in the report.
+
 **You never create notes.** In Joplin you only read, and you edit exactly one note:
 the one you read at the start of the task. You only write to it at the end (the
 report, and later the merge record). Nothing is written to Joplin while you work.
@@ -29,8 +34,9 @@ Three moments: **Start**, **Finish**, **Merge**.
   - `*Projetos` (id `faefad53c4474dd2878e5792dfd9e5a4`): one note per project, with
     its action list.
   If an id fails, find the notebook with `list_notebooks`.
-- **Never create notes or notebooks** (no `create_note`, no `create_folder`). If the
-  task's note cannot be found, ask Anderson; don't make one.
+- **Never create notes or notebooks** (no `create_note`, no `create_folder`). If no
+  note matches the task at all, there is nothing to work from and nowhere to report:
+  tell Anderson and end there. This is the only case where you stop.
 - **Edit only the task's note, and append only.** `edit_note` replaces the whole body,
   so always `read_note` right before writing and send the old body plus your
   addition. Never delete, reorder or rewrite what is already there, and never move,
@@ -42,11 +48,14 @@ Three moments: **Start**, **Finish**, **Merge**.
 
 1. **Find the note.** Search by the words Anderson used (`search_notes`), or list
    `**Pŕoximas Tarefas` when he says "the next task". If more than one note matches,
-   ask which one. In a project note, the task is the first action not yet struck
-   through (`~~...~~`), unless he named another one.
+   pick the one that fits his words best (then the most recently updated) and record
+   the choice as a pending item. In a project note, the task is the first action not
+   yet struck through (`~~...~~`), unless he named another one.
 2. **Read it fully**, including linked notes and attachments that describe the task.
-   If something essential is missing (which repo, what "done" means), ask now: a
-   question now costs less than a wrong implementation.
+   If something is missing (which repo, what "done" means, a product detail), infer
+   it from the note, the code and the project's conventions, and record each
+   inference as a pending item. Prefer the choice that is smallest and easiest to
+   change later.
 3. **Write the feature file** `/workspace/plan_features/<slug>.md`:
 
    ```
@@ -56,16 +65,20 @@ Three moments: **Start**, **Finish**, **Merge**.
    Repositories: <repo> and <repo>   (or "new repo: <name>")
 
    <the task text from the note, verbatim>
+
+   ## Pending review
    ```
 
    The `Source:` line is how you find the note again at the end: it is the only note
    you will edit.
 4. **Plan it** with the `plan-feature` skill on that file. In this flow, when the plan
-   is written you do **not** stop: unless the note says to only plan, or the plan has
-   a risk that needs Anderson's decision, go straight to implementing it.
-5. **Implement** following the plan, the TDD cycle and one commit per step, on a
-   feature branch in each repo (`feat/<slug>`). Push the branch after every step.
-   Do **not** merge into `main`.
+   is written you do **not** stop: unless the note says to only plan, go straight to
+   implementing it. Risks and inferred decisions in the plan are pending items, not
+   reasons to wait.
+5. **Implement** following the plan and the TDD cycle, on a feature branch in each
+   repo (`feat/<slug>`). **Every step of the plan is a separate commit**, made and
+   pushed as soon as that step is green, before the next step starts. Do **not**
+   merge into `main`.
 
 ## Finish
 
@@ -95,11 +108,19 @@ verification is done:
      - `<short hash>` <commit message>
    - Testes: <N> passando · Lint: ok
 
-   **Pendências e riscos**
+   **Pendências para revisar** (decisões que tomei sem perguntar)
+   - [ ] <pergunta> → decidi: <escolha> (<motivo>)
+   - <or "nenhuma">
+
+   **Riscos**
    - <or "nenhum">
 
    - [ ] Aprovado para merge na main
    ```
+
+   Copy every line of the feature file's `## Pending review` section into
+   **Pendências para revisar**. Leave none out: it is how Anderson reviews what you
+   decided on your own.
 
 3. **Attach the screenshots**, one by one. Each attachment adds its link at the end
    of the note, right after the report.
@@ -140,7 +161,8 @@ done) is Anderson's call in his GTD review. Don't do it unless he asks.
 
 ## Changes requested
 
-If Anderson leaves comments in the note instead of approving, read everything appended
-after your report, treat it as new requirements, update the plan file (new steps at
-the end of the checklist), implement them on the same branch and append a new
-`concluído` report with a fresh approval checkbox.
+If Anderson leaves comments in the note instead of approving (including a different
+answer to one of the pending items), read everything appended after your report,
+treat it as new requirements, update the plan file (new steps at the end of the
+checklist), implement them on the same branch and append a new `concluído` report
+with a fresh approval checkbox.

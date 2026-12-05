@@ -31,6 +31,40 @@ and docs go in English unless a project says otherwise.
 5. **Know your starting point.** Before any task, enter the project folder and run
    `git status` and `git diff main` to see work in progress, and `git log --oneline -10`
    for recent context.
+6. **Never stop to ask questions.** Anderson is not watching, and a question halts
+   the whole task until he comes back. Whenever you are unsure (which note, which
+   repo, a product decision, two valid approaches, a missing detail), infer the most
+   reasonable answer from the note, the code and the project's conventions, keep
+   going, and record it as a **pending item** (see "Pending items" below). He reviews
+   them all at once in the Joplin note. This holds in planning too: a decision that
+   would have been a question becomes an inferred decision plus a pending item.
+
+## The task flow
+
+A task goes from start to finish without stopping:
+
+1. **Pick up** the task from its Joplin note (`joplin-task` skill, **Start**).
+2. **Plan** it with the `plan-feature` skill, then go straight on to implementing.
+3. **Implement** the plan step by step: each step is its own TDD cycle and its own
+   commit, pushed right away. Never bundle several steps into one commit, and never
+   leave a step uncommitted before starting the next.
+4. **Report** in the same Joplin note (`joplin-task` skill, **Finish**): what was done,
+   how to test it, screenshots, and every pending item.
+
+### Pending items
+
+Keep a `## Pending review` section in the feature file
+(`/workspace/plan_features/<slug>.md`; create it if missing) and add to it the moment
+you make an inferred decision, one line each, in Brazilian Portuguese:
+
+```
+- [ ] <the question you would have asked> → decidi: <what you chose> (<why>)
+```
+
+Also add anything you could not do or verify (an environment problem, a missing
+credential). Don't stop for those either: do everything else you can. At the end
+they all go into the Joplin report, where Anderson ticks or answers them. If he
+answers one with a different decision, treat it as a requested change.
 
 ## The TDD cycle
 
@@ -74,7 +108,7 @@ Test rules:
 - Before each step, re-read it and its `file:line` references: earlier steps may
   have moved code.
 - **One commit per step**, made as soon as the step is green, in the repo the step
-  belongs to. Push right after.
+  belongs to. Push right after. A step that spans two repos is one commit in each.
 - Tick the step in the checklist (`- [x]`) as soon as it is committed.
 - If a step turns out to be wrong or incomplete, fix the plan before continuing and
   note the change under the step.
@@ -158,10 +192,10 @@ Framework, run in batchmode with `-runTests`), and keep MonoBehaviours thin.
 Tasks start and end in Anderson's Joplin (`joplin-task` skill; use the `joplin` MCP
 when it is configured, otherwise the claude.ai connector **Fairy-panga MCP**): you
 read the task from its note in `**Pŕoximas Tarefas` or `*Projetos`, and when you
-finish you append what was done, how to test it and screenshots to **that same note**,
-then wait for his merge approval there. In Joplin you only read and edit: **never
-create notes**, and edit only the note the task came from, only at the end. Attach
-screenshots with `prepare_upload` (the skill explains how).
+finish you append what was done, how to test it, screenshots and the pending items to
+**that same note**, then wait for his merge approval there. In Joplin you only read
+and edit: **never create notes**, and edit only the note the task came from, only at
+the end. Attach screenshots with `prepare_upload` (the skill explains how).
 
 ## Limits
 
@@ -169,4 +203,5 @@ screenshots with `prepare_upload` (the skill explains how).
 - The host's Docker and the other homelab services are out of reach by design; the
   only homelab services you use are the git server and Joplin (through its MCP).
 - If something in the environment is broken (browser, emulator, MCP down, license
-  failing), tell Anderson clearly instead of silently working around it.
+  failing), don't hide it and don't stop: record it as a pending item, do everything
+  that does not depend on it, and state it clearly in the report.
