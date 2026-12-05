@@ -96,11 +96,14 @@ docker exec agentenv-devbox agentenv-status
 - Live emulator: `http://agentenv:16080`.
 - The emulator's first boot takes a few minutes.
 - GPU for the emulator: on by default (`ANDROID_GPU=host` plus the `deploy` block of
-  the `android` service, NVIDIA driver and Container Toolkit on the host).
+  the `android` service, NVIDIA driver and Container Toolkit on the host). The
+  `android` image (`android/Dockerfile`) is the budtmo one plus VirtualGL, which
+  renders the emulator's OpenGL on the GPU; without it the virtual display only
+  offers software OpenGL (llvmpipe).
   `agentenv-status` shows the renderer in use; SwiftShader or llvmpipe means it is
   rendering on the CPU. Without an NVIDIA GPU, comment out the `deploy` block and set
-  `ANDROID_GPU=software`. After changing either, recreate the container:
-  `docker compose up -d --force-recreate android`.
+  `ANDROID_GPU=software`. After changing either, rebuild and recreate the container:
+  `docker compose up -d --build --force-recreate android`.
 
 ### Phase 5: Unity
 
@@ -174,6 +177,7 @@ devbox/              parent container image
   Dockerfile
   rootfs/            scripts (entrypoint, claude-loop, android, unity-build, ...)
   claude/            CLAUDE.md, settings.json and skills installed for the agent
+android/             emulator image: budtmo/docker-android + VirtualGL (GPU)
 host/                scripts to run on the host (sysbox, setup, git)
 docs/                Joplin, Unity
 ```

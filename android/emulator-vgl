@@ -1,0 +1,16 @@
+#!/bin/sh
+# Starts the Android emulator through VirtualGL when it should render on the GPU
+# (ANDROID_GPU=host, the default), and directly otherwise.
+# @EMULATOR_REAL@ is replaced at image build time with the real binary's path.
+real="@EMULATOR_REAL@"
+
+case "${ANDROID_GPU:-host}" in
+  host)
+    if [ -x /opt/VirtualGL/bin/vglrun ]; then
+      echo "agentenv: starting the emulator through VirtualGL (${VGL_DISPLAY:-egl})" >&2
+      exec /opt/VirtualGL/bin/vglrun -d "${VGL_DISPLAY:-egl}" "$real" "$@"
+    fi
+    echo "agentenv: VirtualGL not found, starting the emulator without it" >&2
+    ;;
+esac
+exec "$real" "$@"
