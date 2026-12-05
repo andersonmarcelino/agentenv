@@ -113,7 +113,12 @@ services:
     depends_on: [browser-cdp]
 
   android:
-    image: budtmo/docker-android:${ANDROID_IMAGE_TAG:-emulator_14.0}
+    # budtmo/docker-android plus VirtualGL (see android/Dockerfile)
+    build:
+      context: ./android
+      args:
+        ANDROID_IMAGE_TAG: ${ANDROID_IMAGE_TAG:-emulator_14.0}
+    image: agentenv/android:${ANDROID_IMAGE_TAG:-emulator_14.0}
     container_name: agentenv-android
     restart: always
     # Start-up wrapper, running as root.
@@ -129,7 +134,12 @@ services:
     #    row, exit so Docker restarts the container (restart: always) and it tries again.
     # GPU: the image ignores EMULATOR_GPU and always passes -gpu swiftshader_indirect;
     # EMULATOR_ADDITIONAL_ARGS goes at the end of the emulator command line, so the
-    # -gpu set here (from ANDROID_GPU) is the one that counts.
+    # -gpu set here (from ANDROID_GPU) is the one that counts. With -gpu host, the
+    # image's emulator-vgl wrapper runs the emulator through VirtualGL so it renders
+    # on the NVIDIA GPU instead of the virtual display's software OpenGL (llvmpipe).
+    # Guest Vulkan is turned off in that mode (-feature -Vulkan): a Vulkan app (Unity
+    # picks Vulkan when offered) made the emulator exit right after creating its
+    # VkDevice; without it apps fall back to OpenGL ES, which runs on the GPU too.
     user: "0"
     entrypoint:
       - /bin/sh
@@ -141,7 +151,8 @@ services:
         rm -f /tmp/.X*-lock /tmp/.X11-unix/X*
         case "$${ANDROID_GPU:-host}" in
           software|swiftshader*) gpu=swiftshader_indirect ;;
-          *) gpu="$${ANDROID_GPU:-host}" ;;
+          host) gpu="host -feature -Vulkan" ;;
+          *) gpu="$${ANDROID_GPU}" ;;
         esac
         export EMULATOR_ADDITIONAL_ARGS="-gpu $$gpu $${ANDROID_EMULATOR_ARGS:-}"
         echo "agentenv: emulator extra args: $$EMULATOR_ADDITIONAL_ARGS"
