@@ -137,6 +137,9 @@ services:
     # -gpu set here (from ANDROID_GPU) is the one that counts. With -gpu host, the
     # image's emulator-vgl wrapper runs the emulator through VirtualGL so it renders
     # on the NVIDIA GPU instead of the virtual display's software OpenGL (llvmpipe).
+    # Guest Vulkan is turned off in that mode (-feature -Vulkan): a Vulkan app (Unity
+    # picks Vulkan when offered) made the emulator exit right after creating its
+    # VkDevice; without it apps fall back to OpenGL ES, which runs on the GPU too.
     user: "0"
     entrypoint:
       - /bin/sh
@@ -148,7 +151,8 @@ services:
         rm -f /tmp/.X*-lock /tmp/.X11-unix/X*
         case "$${ANDROID_GPU:-host}" in
           software|swiftshader*) gpu=swiftshader_indirect ;;
-          *) gpu="$${ANDROID_GPU:-host}" ;;
+          host) gpu="host -feature -Vulkan" ;;
+          *) gpu="$${ANDROID_GPU}" ;;
         esac
         export EMULATOR_ADDITIONAL_ARGS="-gpu $$gpu $${ANDROID_EMULATOR_ARGS:-}"
         echo "agentenv: emulator extra args: $$EMULATOR_ADDITIONAL_ARGS"
