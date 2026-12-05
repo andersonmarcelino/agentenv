@@ -20,7 +20,7 @@ if [ -n "${ANDROID_IP:-}" ]; then
   if runuser -u agent -- adb devices 2>/dev/null | grep -q "${ANDROID_IP}:5555.*device$"; then
     ok "emulator via adb"
     gles=$(runuser -u agent -- timeout 15 adb -s "${ANDROID_IP}:5555" shell dumpsys SurfaceFlinger 2>/dev/null \
-      | grep -m1 GLES | tr -d '\r' | sed 's/^ *GLES: *//')
+      | grep -m1 'GLES:' | tr -d '\r' | sed 's/^.*GLES: *//')
     case "$gles" in
       "") bad "emulator renderer unknown" ;;
       *SwiftShader*|*llvmpipe*|*softpipe*) bad "emulator renders on the CPU: $gles (see ANDROID_GPU in .env)" ;;

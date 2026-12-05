@@ -33,6 +33,6 @@ case "$cmd" in
   reset)
     for p in $(adb_ shell pm list packages -3 | sed 's/package://' | tr -d '\r'); do adb_ uninstall "$p" >/dev/null || true; done
     adb_ shell input keyevent KEYCODE_HOME ;;
-  gpu) adb_ shell dumpsys SurfaceFlinger | grep -m1 GLES ;;
+  gpu) adb_ shell dumpsys SurfaceFlinger | grep -m1 'GLES:' ;;
   *) sed -n '2,14p' "$0" ;;
 esac
