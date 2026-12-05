@@ -6,6 +6,14 @@
 # on the NVIDIA GPU through its EGL back end (no X server with a GPU needed) and
 # copies the finished frames to the virtual display.
 ARG ANDROID_IMAGE_TAG=emulator_14.0
+
+# glxfix (see glxfix.c), built on the same base so it links against the same glibc
+FROM budtmo/docker-android:${ANDROID_IMAGE_TAG} AS glxfix
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+COPY glxfix.c /src/glxfix.c
+RUN gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /src/libagentenv-glxfix.so /src/glxfix.c -ldl
+
 FROM budtmo/docker-android:${ANDROID_IMAGE_TAG}
 
 ARG VIRTUALGL_VERSION=3.1.5
@@ -28,6 +36,8 @@ RUN mkdir -p /usr/share/glvnd/egl_vendor.d /usr/share/vulkan/icd.d \
        > /usr/share/glvnd/egl_vendor.d/10_nvidia.json \
     && printf '%s\n' '{"file_format_version":"1.0.0","ICD":{"library_path":"libGLX_nvidia.so.0","api_version":"1.3.242"}}' \
        > /usr/share/vulkan/icd.d/nvidia_icd.json
+
+COPY --from=glxfix /src/libagentenv-glxfix.so /usr/local/lib/libagentenv-glxfix.so
 
 # Put the wrapper in place of the emulator binary, wherever the image installed it,
 # so every way of starting it (PATH or full path) goes through VirtualGL.

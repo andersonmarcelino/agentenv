@@ -8,7 +8,10 @@ case "${ANDROID_GPU:-host}" in
   host)
     if [ -x /opt/VirtualGL/bin/vglrun ]; then
       echo "agentenv: starting the emulator through VirtualGL (${VGL_DISPLAY:-egl})" >&2
-      exec /opt/VirtualGL/bin/vglrun -d "${VGL_DISPLAY:-egl}" "$real" "$@"
+      # glxfix goes in front of VirtualGL's libraries, which vglrun puts in LD_PRELOAD
+      exec /opt/VirtualGL/bin/vglrun -d "${VGL_DISPLAY:-egl}" /bin/sh -c \
+        'LD_PRELOAD="/usr/local/lib/libagentenv-glxfix.so${LD_PRELOAD:+:$LD_PRELOAD}" exec "$0" "$@"' \
+        "$real" "$@"
     fi
     echo "agentenv: VirtualGL not found, starting the emulator without it" >&2
     ;;
