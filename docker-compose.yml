@@ -127,6 +127,9 @@ services:
     #    is ready and die (Qt "xcb" error), and the image never retries. If Android has
     #    not finished booting after 5 min, or stops answering later, for 3 checks in a
     #    row, exit so Docker restarts the container (restart: always) and it tries again.
+    # GPU: the image ignores EMULATOR_GPU and always passes -gpu swiftshader_indirect;
+    # EMULATOR_ADDITIONAL_ARGS goes at the end of the emulator command line, so the
+    # -gpu set here (from ANDROID_GPU) is the one that counts.
     user: "0"
     entrypoint:
       - /bin/sh
@@ -136,6 +139,12 @@ services:
         chown 1300:1301 /dev/kvm
         rm -f /home/androidusr/emulator/*.lock
         rm -f /tmp/.X*-lock /tmp/.X11-unix/X*
+        case "$${ANDROID_GPU:-host}" in
+          software|swiftshader*) gpu=swiftshader_indirect ;;
+          *) gpu="$${ANDROID_GPU:-host}" ;;
+        esac
+        export EMULATOR_ADDITIONAL_ARGS="-gpu $$gpu $${ANDROID_EMULATOR_ARGS:-}"
+        echo "agentenv: emulator extra args: $$EMULATOR_ADDITIONAL_ARGS"
         runuser -u androidusr -- env HOME=/home/androidusr USER=androidusr LOGNAME=androidusr \
           /home/androidusr/docker-android/mixins/scripts/run.sh &
         pid=$$!
@@ -167,7 +176,8 @@ services:
       EMULATOR_DEVICE: ${ANDROID_DEVICE:-Samsung Galaxy S10}
       WEB_VNC: "true"
       VNC_PASSWORD: ${ANDROID_VNC_PASSWORD:-}
-      EMULATOR_GPU: ${ANDROID_GPU:-software}
+      ANDROID_GPU: ${ANDROID_GPU:-host}
+      ANDROID_EMULATOR_ARGS: ${ANDROID_EMULATOR_ARGS:-}
       EMULATOR_DATA_PARTITION: ${ANDROID_DATA_PARTITION:-4g}
     volumes:
       # named volume, not a bind mount: Docker seeds it from the image, which keeps
@@ -177,14 +187,16 @@ services:
     networks:
       agentnet:
         ipv4_address: 172.30.0.40
-    # NVIDIA GPU (phase 4, optional): uncomment and set ANDROID_GPU=host in .env
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu, compute, graphics, utility, display]
+    # NVIDIA GPU for the emulator (ANDROID_GPU=host). "graphics" is the capability that
+    # mounts the driver's OpenGL/EGL libraries, which -gpu host renders with.
+    # On a host without an NVIDIA GPU, comment this block out and set ANDROID_GPU=software.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, video, graphics, utility]
 
 volumes:
   # created by host/setup.sh, so it belongs to no compose project and the same
