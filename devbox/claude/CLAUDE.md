@@ -184,6 +184,10 @@ coordinates → `android tap` → `android shot` for evidence.
 
 ### Unity (Android)
 
+The emulator offers no Vulkan (it is turned off so it can render on the GPU), so an
+Android build must keep **OpenGL ES 3** in Player Settings > Graphics APIs, or it will
+not start on the emulator.
+
 `unity-build /workspace/<project>` produces `Builds/Android/app.apk` (ARM64 + x86_64)
 with a GameCI container. The first build of each version pulls a large image. For a
 new project, create it with the same container (batchmode `-createProject`). Put

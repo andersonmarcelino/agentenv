@@ -99,7 +99,8 @@ docker exec agentenv-devbox agentenv-status
   the `android` service, NVIDIA driver and Container Toolkit on the host). The
   `android` image (`android/Dockerfile`) is the budtmo one plus VirtualGL, which
   renders the emulator's OpenGL on the GPU; without it the virtual display only
-  offers software OpenGL (llvmpipe).
+  offers software OpenGL (llvmpipe). In this mode the emulated device has no Vulkan
+  (`-feature -Vulkan`): a Vulkan app made the emulator exit, so apps use OpenGL ES.
   `agentenv-status` shows the renderer in use; SwiftShader or llvmpipe means it is
   rendering on the CPU. Without an NVIDIA GPU, comment out the `deploy` block and set
   `ANDROID_GPU=software`. After changing either, rebuild and recreate the container:
