@@ -96,17 +96,20 @@ For every detected repo, in this order:
 
 ## Step 3: settle open questions
 
-If something blocks a sound plan (a product decision only Anderson can make, two
-equally valid approaches with different costs), ask him with one short question and
-wait. Remote Control keeps the question open until he answers. Everything else that
-is merely uncertain goes into **Risks**, not into a question.
+**Do not ask Anderson and do not wait.** When something would block a sound plan (a
+product decision, two equally valid approaches with different costs), make the call
+yourself: pick the option that best fits the feature text and the code, preferring
+the smallest and easiest to change later. Put it under **Locked decisions** marked
+`(inferred)`, with the reason, and add it to the feature file's `## Pending review`
+section (create it if missing; format in `CLAUDE.md`, "Pending items") so he reviews
+it later. Everything else that is merely uncertain goes into **Risks**.
 
 ## Step 4: write the plan into the feature file
 
 Append an `AI PLANNING` section with these headings:
 
-1. **Locked decisions**: anything Anderson confirmed; the choices that constrain
-   everything else.
+1. **Locked decisions**: anything Anderson confirmed, plus the decisions you made on
+   your own, marked `(inferred)`; the choices that constrain everything else.
 2. **Corrected domain facts (reality vs. the feature text)**: the verification payoff.
    Real columns/enums, real file names, what the feature text got wrong.
 3. **Per-repo plan** (one section per repo, backend before frontend for contract-first
