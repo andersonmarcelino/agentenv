@@ -143,7 +143,8 @@ Screenshots land in `/workspace/.artifacts/playwright/`.
 The `android` command (see `android help`): `connect`, `install <apk>`, `shot`, `ui`,
 `tap x y`, `text`, `key BACK`, `logcat`, `url`, `reset`, `gpu`.
 If the emulator feels slow, run `android gpu`: an NVIDIA renderer means the GPU is in
-use; SwiftShader or llvmpipe means it is rendering on the CPU, so tell Anderson.
+use; SwiftShader or llvmpipe means it is rendering on the CPU: record it as a
+pending item and carry on.
 Flow: `android connect` → `android install app.apk` → `android ui` to find
 coordinates → `android tap` → `android shot` for evidence.
 
