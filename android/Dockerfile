@@ -19,6 +19,16 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends /tmp/virtualgl.deb \
     && rm -rf /tmp/virtualgl.deb /var/lib/apt/lists/*
 
+# Register the NVIDIA driver with glvnd (EGL) and the Vulkan loader. The NVIDIA
+# Container Toolkit mounts the driver's libraries (libEGL_nvidia, libGLX_nvidia) but
+# not these JSON files, so without them only Mesa (llvmpipe) is found. On a host
+# without an NVIDIA GPU the libraries are absent and both loaders skip these entries.
+RUN mkdir -p /usr/share/glvnd/egl_vendor.d /usr/share/vulkan/icd.d \
+    && printf '%s\n' '{"file_format_version":"1.0.0","ICD":{"library_path":"libEGL_nvidia.so.0"}}' \
+       > /usr/share/glvnd/egl_vendor.d/10_nvidia.json \
+    && printf '%s\n' '{"file_format_version":"1.0.0","ICD":{"library_path":"libGLX_nvidia.so.0","api_version":"1.3.242"}}' \
+       > /usr/share/vulkan/icd.d/nvidia_icd.json
+
 # Put the wrapper in place of the emulator binary, wherever the image installed it,
 # so every way of starting it (PATH or full path) goes through VirtualGL.
 COPY emulator-vgl /usr/local/bin/emulator-vgl
