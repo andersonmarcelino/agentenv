@@ -11,10 +11,11 @@ ARG AGENT_GID=1000
 
 # Base: tools the agent uses all the time
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl gnupg git openssh-client tmux jq ripgrep make \
+      ca-certificates curl gnupg git git-lfs openssh-client tmux jq ripgrep make \
       procps iproute2 iptables less unzip xz-utils socat sudo locales tzdata \
     && sed -i 's/^# *\(en_US.UTF-8\)/\1/; s/^# *\(pt_BR.UTF-8\)/\1/' /etc/locale.gen \
     && locale-gen \
+    && git lfs install --system \
     && rm -rf /var/lib/apt/lists/*
 
 # Docker Engine (inner dockerd) + CLI + compose + buildx
