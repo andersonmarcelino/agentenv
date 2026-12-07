@@ -7,6 +7,9 @@
 # Allows ONLY:
 #   git-upload-pack  'git/<name>.git'   (clone / fetch / pull)
 #   git-receive-pack 'git/<name>.git'   (push)
+#   git-lfs-transfer 'git/<name>.git' upload|download
+#                                       (Git LFS objects, pure SSH protocol;
+#                                        needs git-lfs-transfer on the server)
 #   create-repo <name>                  (git init --bare git/<name>.git)
 #   list-repos                          (list repos)
 # Anything else is denied. No shell, no access outside ~/git.
@@ -50,6 +53,18 @@ case "$verb" in
     p=$(repo_path "$arg") || exit 1
     [ -d "$HOME/$p" ] || deny "repo does not exist: $p (use create-repo)"
     exec git-shell -c "$verb '$p'"
+    ;;
+  git-lfs-transfer)
+    # arg is "<repo> <operation>"; the repo name cannot contain spaces
+    op=${arg##* }
+    path=${arg% *}
+    [ "$path" != "$arg" ] || deny "usage: git-lfs-transfer <repo> upload|download"
+    case "$op" in upload|download) ;; *) deny "invalid operation: $op" ;; esac
+    p=$(repo_path "$path") || exit 1
+    [ -d "$HOME/$p" ] || deny "repo does not exist: $p (use create-repo)"
+    command -v git-lfs-transfer >/dev/null 2>&1 \
+      || deny "git-lfs-transfer is not installed on the server (host/git/install-lfs-transfer.sh)"
+    exec git-lfs-transfer "$p" "$op"
     ;;
   create-repo)
     printf '%s' "$arg" | grep -Eq "$NAME_RE" || deny "invalid name: $arg"
