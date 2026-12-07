@@ -21,7 +21,9 @@ command -v docker >/dev/null || { echo "docker not found"; exit 1; }
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-docker run --rm -e CGO_ENABLED=0 -e GOBIN=/out -v "$out:/out" "$GO_IMAGE" \
+# --network host: the host DNS may be Tailscale (100.100.100.100), which the
+# default bridge cannot reach
+docker run --rm --network host -e CGO_ENABLED=0 -e GOBIN=/out -v "$out:/out" "$GO_IMAGE" \
   go install "github.com/charmbracelet/git-lfs-transfer@${VERSION}"
 
 install -m 755 "$out/git-lfs-transfer" "$DEST/git-lfs-transfer"
