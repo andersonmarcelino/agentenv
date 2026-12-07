@@ -11,7 +11,8 @@ set -euo pipefail
 # charmbracelet/git-lfs-transfer: last tag is v0.1.0 (2022); master is maintained
 # (it is what Soft Serve uses), so pin a master commit.
 VERSION="${LFS_TRANSFER_VERSION:-v0.1.1-0.20260812203852-971c0284dc33}"
-GO_IMAGE="${GO_IMAGE:-golang:1.24-bookworm}"
+GO_IMAGE="${GO_IMAGE:-golang:1.25-bookworm}"
+# the pinned commit needs Go >= 1.25
 DEST="${DEST:-/usr/local/bin}"
 
 [ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
@@ -20,7 +21,9 @@ command -v docker >/dev/null || { echo "docker not found"; exit 1; }
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-docker run --rm -e CGO_ENABLED=0 -e GOBIN=/out -v "$out:/out" "$GO_IMAGE" \
+# --network host: the host DNS may be Tailscale (100.100.100.100), which the
+# default bridge cannot reach
+docker run --rm --network host -e CGO_ENABLED=0 -e GOBIN=/out -v "$out:/out" "$GO_IMAGE" \
   go install "github.com/charmbracelet/git-lfs-transfer@${VERSION}"
 
 install -m 755 "$out/git-lfs-transfer" "$DEST/git-lfs-transfer"
