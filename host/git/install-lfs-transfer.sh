@@ -14,6 +14,7 @@ VERSION="${LFS_TRANSFER_VERSION:-v0.1.1-0.20260812203852-971c0284dc33}"
 GO_IMAGE="${GO_IMAGE:-golang:1.25-bookworm}"
 # the pinned commit needs Go >= 1.25
 DEST="${DEST:-/usr/local/bin}"
+BUILD_DNS="${BUILD_DNS:-1.1.1.1}"
 
 [ "$(id -u)" -eq 0 ] || { echo "run with sudo"; exit 1; }
 command -v docker >/dev/null || { echo "docker not found"; exit 1; }
@@ -21,9 +22,9 @@ command -v docker >/dev/null || { echo "docker not found"; exit 1; }
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 
-# --network host: the host DNS may be Tailscale (100.100.100.100), which the
-# default bridge cannot reach
-docker run --rm --network host -e CGO_ENABLED=0 -e GOBIN=/out -v "$out:/out" "$GO_IMAGE" \
+# Public DNS for the build: the host resolver is Tailscale (100.100.100.100),
+# which is unreachable from the default bridge and flaky even with host networking.
+docker run --rm --dns "$BUILD_DNS" -e CGO_ENABLED=0 -e GOBIN=/out -v "$out:/out" "$GO_IMAGE" \
   go install "github.com/charmbracelet/git-lfs-transfer@${VERSION}"
 
 install -m 755 "$out/git-lfs-transfer" "$DEST/git-lfs-transfer"
