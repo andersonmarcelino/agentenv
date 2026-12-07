@@ -143,8 +143,8 @@ Test rules:
 - Don't force-push `main`; on your own branches it is fine.
 - New repo: `git-new-repo <name> --add-remote` (creates `git/<name>.git` on the
   homelab git server).
-- Your SSH key can pull, push, `create-repo` and `list-repos` on the git server, and
-  nothing else. You have no GitHub access, on purpose.
+- Your SSH key can pull, push (Git LFS objects included), `create-repo` and
+  `list-repos` on the git server, and nothing else. You have no GitHub access, on purpose.
 
 ## Environment
 

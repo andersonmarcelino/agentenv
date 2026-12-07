@@ -32,7 +32,7 @@ docker-compose.yml  (agentnet network 172.30.0.0/24, nothing published on the ho
   Sysbox does not pass through well. They are fixed infrastructure: the agent uses
   them but cannot reconfigure them.
 - **Git with a restricted key**: the agent's key on the `git` user can only pull,
-  push, `create-repo` and `list-repos` (`host/git/agent-gate`).
+  push (Git LFS included), `create-repo` and `list-repos` (`host/git/agent-gate`).
 - **No GitHub credentials for the agent**: it cannot change its own environment.
 
 ## Installation
@@ -73,6 +73,7 @@ The **agentenv** session shows up at claude.ai/code and in the app.
 
 ```bash
 sudo ./host/git/install-agent-key.sh          # authorize the agent key (restricted)
+sudo ./host/git/install-lfs-transfer.sh       # Git LFS over SSH on the git server
 docker exec -u agent agentenv-devbox ssh homelab.andersonmarcelino.com.br list-repos
 ```
 
