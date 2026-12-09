@@ -180,6 +180,12 @@ services:
         exit 1
     devices:
       - /dev/kvm
+      # The NVIDIA toolkit grants GPU access behind Docker's back, so with cgroup v2 a
+      # "systemctl daemon-reload" revokes it ("Failed to initialize NVML: Unknown Error")
+      # and the emulator falls back to the CPU. Listed here, the devices are part of the
+      # container's systemd rules and survive the reload.
+      - /dev/nvidia0
+      - /dev/nvidiactl
     # host's kvm group, so the emulator user can open /dev/kvm (root:kvm 660)
     group_add:
       - "${KVM_GID:-kvm}"   # set by host/setup.sh
@@ -201,7 +207,8 @@ services:
         ipv4_address: 172.30.0.40
     # NVIDIA GPU for the emulator (ANDROID_GPU=host). "graphics" is the capability that
     # mounts the driver's OpenGL/EGL libraries, which -gpu host renders with.
-    # On a host without an NVIDIA GPU, comment this block out and set ANDROID_GPU=software.
+    # On a host without an NVIDIA GPU, comment out this block and the /dev/nvidia* lines
+    # above, and set ANDROID_GPU=software.
     deploy:
       resources:
         reservations:
