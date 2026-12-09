@@ -27,11 +27,11 @@ fi
 set -a; . ./.env; set +a
 DATA="${AGENTENV_DATA:-/serve/data/agentenv}"
 
-for d in workspace workspace/.artifacts/playwright claude ssh docker tailscale browser; do
+for d in workspace workspace/.artifacts/playwright claude ssh aws docker tailscale browser; do
   mkdir -p "$DATA/$d"
 done
-chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/browser"
-chmod 700 "$DATA/ssh"
+chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/aws" "$DATA/browser"
+chmod 700 "$DATA/ssh" "$DATA/aws"
 mkdir -p secrets && chmod 700 secrets
 echo "data in $DATA"
 
