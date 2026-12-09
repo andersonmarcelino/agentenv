@@ -42,6 +42,17 @@ RUN curl -fsSL https://dl.google.com/android/repository/platform-tools-latest-li
     && ln -s /opt/platform-tools/adb /usr/local/bin/adb \
     && rm /tmp/pt.zip
 
+# AWS CLI v2 (official installer; matches the image architecture)
+RUN case "$(dpkg --print-architecture)" in \
+      amd64) AWS_ARCH=x86_64 ;; arm64) AWS_ARCH=aarch64 ;; \
+      *) echo "unsupported architecture for the AWS CLI" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o /tmp/awscli.zip \
+    && unzip -q /tmp/awscli.zip -d /tmp \
+    && /tmp/aws/install \
+    && rm -rf /tmp/awscli.zip /tmp/aws \
+    && aws --version
+
 # Agent user (Claude Code refuses bypassPermissions as root)
 RUN groupadd -g ${AGENT_GID} agent \
     && useradd -m -u ${AGENT_UID} -g agent -G docker -s /bin/bash agent \

@@ -166,6 +166,17 @@ Test rules:
 
 Anderson watches the browser at `agentenv:13001` and the emulator at `agentenv:16080`.
 
+### AWS
+
+- The `aws` CLI (v2) is installed and, when Anderson set it up, configured in `~/.aws`
+  (persistent). Check with `aws sts get-caller-identity`.
+- The IAM user is scoped per project: some services may be limited to resource names
+  with a prefix (the task says which). Name every resource you create with that prefix.
+- Create infrastructure as code (Terraform or SAM in a sub-container, or CloudFormation),
+  versioned in the project's repository, so it can be recreated or torn down at once.
+- Never print or commit the keys. Costs are real money: no paid resources beyond what
+  the task asks for, and tear down whatever you created only for testing.
+
 ### Browser
 
 Use the `playwright` MCP (navigate, click, fill, screenshot, console). Reach apps at

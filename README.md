@@ -85,6 +85,18 @@ docker exec -u agent agentenv-devbox ssh homelab.andersonmarcelino.com.br list-r
   `docker exec -u agent agentenv-devbox claude mcp list`. A direct connection inside
   the homelab is optional, see [docs/joplin.md](docs/joplin.md).
 
+### AWS (optional)
+
+The devbox ships the AWS CLI v2. Create an IAM user just for the agent, scoped to what
+its projects need (never an admin user), and configure it **as the agent user**:
+
+```bash
+docker exec -it -u agent agentenv-devbox aws configure
+docker exec -u agent agentenv-devbox aws sts get-caller-identity
+```
+
+The credentials land in `AGENTENV_DATA/aws/` and survive a rebuild of the image.
+
 ### Phases 3 and 4: browser and Android
 
 ```bash
@@ -166,6 +178,7 @@ Everything lives in `AGENTENV_DATA` (default `/serve/data/agentenv`):
 | `workspace/` | the agent's projects and `.artifacts/` (screenshots) |
 | `claude/` | Claude Code login, settings, sessions |
 | `ssh/` | the agent's SSH key |
+| `aws/` | the agent's AWS CLI credentials and config |
 | `docker/` | inner Docker images and containers |
 | `tailscale/` | tailnet node state |
 | `browser/` | Chromium profile |

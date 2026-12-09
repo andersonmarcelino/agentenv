@@ -52,6 +52,7 @@ services:
       - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace:/workspace
       - ${AGENTENV_DATA:-/serve/data/agentenv}/claude:/home/agent/.claude
       - ${AGENTENV_DATA:-/serve/data/agentenv}/ssh:/home/agent/.ssh
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/aws:/home/agent/.aws
       - ${AGENTENV_DATA:-/serve/data/agentenv}/docker:/var/lib/docker
       - ${AGENTENV_DATA:-/serve/data/agentenv}/tailscale:/var/lib/tailscale
       - ./secrets:/secrets:ro
