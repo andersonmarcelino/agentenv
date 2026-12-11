@@ -15,9 +15,10 @@ as_agent() { runuser -u "$AGENT" -- env HOME="$AGENT_HOME" CLAUDE_CONFIG_DIR="$C
 # ---------------------------------------------------------------------------
 # 1. Persistent folders
 # ---------------------------------------------------------------------------
-mkdir -p "$CLAUDE_CONFIG_DIR" "$AGENT_HOME/.ssh" "$AGENT_HOME/.aws" /workspace /var/lib/tailscale /run/tailscale
+mkdir -p "$CLAUDE_CONFIG_DIR" "$AGENT_HOME/.ssh" "$AGENT_HOME/.aws" "$AGENT_HOME/.grok" /workspace /var/lib/tailscale /run/tailscale
 chown "$AGENT:$AGENT" /workspace
-chown -R "$AGENT:$AGENT" "$CLAUDE_CONFIG_DIR" "$AGENT_HOME/.ssh" "$AGENT_HOME/.aws"
+chown -R "$AGENT:$AGENT" "$CLAUDE_CONFIG_DIR" "$AGENT_HOME/.ssh" "$AGENT_HOME/.aws" "$AGENT_HOME/.grok"
+chmod 700 "$AGENT_HOME/.grok"
 chmod 700 "$AGENT_HOME/.ssh" "$AGENT_HOME/.aws"
 
 # ---------------------------------------------------------------------------

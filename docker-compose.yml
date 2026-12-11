@@ -53,6 +53,8 @@ services:
       - ${AGENTENV_DATA:-/serve/data/agentenv}/claude:/home/agent/.claude
       - ${AGENTENV_DATA:-/serve/data/agentenv}/ssh:/home/agent/.ssh
       - ${AGENTENV_DATA:-/serve/data/agentenv}/aws:/home/agent/.aws
+      # Grok Build CLI login (auth.json), config and sessions
+      - ${AGENTENV_DATA:-/serve/data/agentenv}/grok:/home/agent/.grok
       - ${AGENTENV_DATA:-/serve/data/agentenv}/docker:/var/lib/docker
       - ${AGENTENV_DATA:-/serve/data/agentenv}/tailscale:/var/lib/tailscale
       - ./secrets:/secrets:ro

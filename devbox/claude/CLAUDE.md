@@ -193,6 +193,24 @@ pending item and carry on.
 Flow: `android connect` → `android install app.apk` → `android ui` to find
 coordinates → `android tap` → `android shot` for evidence.
 
+### Images and videos (Grok Imagine)
+
+This container has no GPU. To create images or videos, use the `imagine` command,
+which runs Grok Imagine through the Grok Build CLI (`grok`) on Anderson's SuperGrok
+subscription (no API key, no per-call billing):
+- `imagine image "<prompt>"`
+- `imagine video "<prompt>" [-i image.png]` (`-i` animates an existing image)
+
+Each run gets its own folder under `/workspace/.artifacts/imagine/<date>/`, and the
+command prints the paths of the files created (grok's answer is in `grok.json` there).
+Copy the ones you use into the project. Generation takes a while, videos a few minutes.
+
+Usage counts against the subscription's limits, shared with Anderson's own use:
+generate only what the task asks for, one at a time, and look at each result before
+the next. If `imagine` says grok is not logged in, or the limit is reached, or the
+prompt is refused, record it as a pending item and carry on. Do not run `grok login`
+yourself, and do not use `grok` for coding tasks.
+
 ### Unity (Android)
 
 The emulator offers no Vulkan (it is turned off so it can render on the GPU), so an

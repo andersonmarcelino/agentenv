@@ -30,6 +30,13 @@ if [ -n "${ANDROID_IP:-}" ]; then
     bad "emulator via adb (may still be booting)"
   fi
 fi
+if ! command -v grok >/dev/null; then
+  bad "grok CLI not installed (rebuild the devbox image)"
+elif [ -s /home/agent/.grok/auth.json ]; then
+  ok "grok CLI $(grok --version 2>/dev/null | head -1) logged in"
+else
+  bad "grok CLI not logged in: docker exec -it -u agent agentenv-devbox grok login --device-auth"
+fi
 
 GIT_HOST="${GIT_HOST:-homelab.andersonmarcelino.com.br}"
 if runuser -u agent -- ssh -o BatchMode=yes -o ConnectTimeout=5 "$GIT_HOST" list-repos >/dev/null 2>&1; then
