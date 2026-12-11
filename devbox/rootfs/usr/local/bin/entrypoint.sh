@@ -60,15 +60,14 @@ start_tailscale() {
 start_tailscale
 
 # ---------------------------------------------------------------------------
-# 4. VNC/UI forwards: open agentenv:13001 (browser), agentenv:16080
-#    (android) and agentenv:17865 (fooocus) from the tailnet.
+# 4. VNC forwards: open agentenv:13001 (browser) and agentenv:16080
+#    (android) from the tailnet.
 # ---------------------------------------------------------------------------
 forward() { # local_port target:port
   socat "TCP-LISTEN:$1,fork,reuseaddr" "TCP:$2" >/dev/null 2>&1 &
 }
 [ -n "${BROWSER_IP:-}" ] && forward "${BROWSER_VNC_LOCAL_PORT:-13001}" "${BROWSER_IP}:3001"
 [ -n "${ANDROID_IP:-}" ] && forward "${ANDROID_VNC_LOCAL_PORT:-16080}" "${ANDROID_IP}:6080"
-[ -n "${FOOOCUS_IP:-}" ] && forward "${FOOOCUS_LOCAL_PORT:-17865}" "${FOOOCUS_IP}:7865"
 
 # ---------------------------------------------------------------------------
 # 5. Agent git + SSH (own key, restricted on the server by agent-gate)

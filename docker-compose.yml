@@ -9,7 +9,6 @@
 #   .30 browser         Chromium with a web UI (Selkies) + CDP
 #   .31 playwright-mcp  MCP that drives the browser over CDP
 #   .40 android         Android emulator (KVM) + noVNC + adb
-#   .50 fooocus         SDXL image generator (NVIDIA GPU) + Gradio UI
 #
 # No port is published on the host: outside access goes through the
 # tailnet, at hostname ${TS_HOSTNAME} (default "agentenv").
@@ -41,7 +40,6 @@ services:
       BROWSER_IP: 172.30.0.30
       BROWSER_CDP_PORT: "9223"
       ANDROID_IP: 172.30.0.40
-      FOOOCUS_IP: 172.30.0.50
       PLAYWRIGHT_MCP_URL: http://172.30.0.31:8931/mcp
       JOPLIN_MCP_URL: ${JOPLIN_MCP_URL:-}
       JOPLIN_MCP_HEADER: ${JOPLIN_MCP_HEADER:-}
@@ -218,56 +216,6 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu, compute, video, graphics, utility]
-
-  fooocus:
-    # SDXL image generator (Gradio UI on :7865). It runs outside Sysbox because Sysbox
-    # does not pass the GPU through; the agent drives it from the browser.
-    image: ghcr.io/lllyasviel/fooocus:${FOOOCUS_IMAGE_TAG:-2.5.5}
-    container_name: agentenv-fooocus
-    restart: always
-    tty: true
-    environment:
-      <<: *tz
-      # --listen binds 0.0.0.0; reachable only on agentnet (no port published).
-      CMDARGS: --listen ${FOOOCUS_ARGS:-}
-      DATADIR: /content/data
-      config_path: /content/data/config.txt
-      config_example_path: /content/data/config_modification_tutorial.txt
-      path_checkpoints: /content/data/models/checkpoints/
-      path_loras: /content/data/models/loras/
-      path_embeddings: /content/data/models/embeddings/
-      path_vae_approx: /content/data/models/vae_approx/
-      path_upscale_models: /content/data/models/upscale_models/
-      path_inpaint: /content/data/models/inpaint/
-      path_controlnet: /content/data/models/controlnet/
-      path_clip_vision: /content/data/models/clip_vision/
-      path_fooocus_expansion: /content/data/models/prompt_expansion/fooocus_expansion/
-      # must stay under /content/app or the history log breaks; the image's
-      # entrypoint links it to /content/data/outputs
-      path_outputs: /content/app/outputs/
-    volumes:
-      # models (several GB, downloaded on the first start) and config
-      - ${AGENTENV_DATA:-/serve/data/agentenv}/fooocus:/content/data
-      # generated images show up for the agent in /workspace/.artifacts/fooocus
-      - ${AGENTENV_DATA:-/serve/data/agentenv}/workspace/.artifacts/fooocus:/content/data/outputs
-    # Same "systemctl daemon-reload" problem as the android service, but CUDA also
-    # needs /dev/nvidia-uvm, which may not exist yet when the container is created.
-    # Cgroup rules do not need the device node to exist: 195 is the NVIDIA driver's
-    # fixed major; the nvidia-uvm major is dynamic and host/setup.sh writes it to .env
-    # (until then it falls back to 195; "rw" keeps the two rules distinct for compose).
-    device_cgroup_rules:
-      - "c 195:* rmw"
-      - "c ${NVIDIA_UVM_MAJOR:-195}:* rw"
-    networks:
-      agentnet:
-        ipv4_address: 172.30.0.50
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu, compute, utility]
 
 volumes:
   # created by host/setup.sh, so it belongs to no compose project and the same
