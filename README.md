@@ -127,6 +127,10 @@ The devbox has no GPU (Sysbox), so image generation runs in its own container,
 the agent drives through the browser. Needs the NVIDIA driver and Container Toolkit
 on the host, like the emulator's GPU mode.
 
+Run `setup.sh` in `/serve/agentenv`. If agentenv is already included in the main
+compose (phase 6), run the `docker compose` commands from `/serve`; otherwise a second
+`agentenv-devbox` is created and the names clash.
+
 ```bash
 sudo ./host/setup.sh                      # loads nvidia-uvm, fills NVIDIA_UVM_MAJOR in .env
 docker compose up -d fooocus
