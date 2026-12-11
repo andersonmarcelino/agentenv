@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Grok Imagine through the Grok Build CLI (`grok`), on Anderson's SuperGrok
+# subscription: no API key, usage counts against the plan's limits.
+#
+#   imagine image "<prompt>" [-o dir]              generate an image
+#   imagine video "<prompt>" [-i image] [-o dir]   generate a video (-i animates an image)
+#
+# Runs `grok` headless in a fresh folder (default /workspace/.artifacts/imagine/<date>/<time>)
+# and prints the paths of the files it created. grok's own answer is kept in grok.json.
+# Login (once, by Anderson): docker exec -it -u agent agentenv-devbox grok login --device-auth
+set -euo pipefail
+
+usage() { sed -n '2,11p' "$0"; exit "${1:-0}"; }
+die() { echo "imagine: $*" >&2; exit 1; }
+
+kind="${1:-help}"; shift || true
+case "$kind" in image|video) ;; help|-h|--help) usage ;; *) usage 1 ;; esac
+prompt=""
+case "${1:-}" in -*|"") ;; *) prompt="$1"; shift ;; esac
+[ -n "$prompt" ] || die "missing prompt"
+
+img=""; outdir=""
+while getopts "i:o:" opt; do
+  case "$opt" in i) img="$OPTARG" ;; o) outdir="$OPTARG" ;; *) usage 1 ;; esac
+done
+[ -z "$img" ] || [ "$kind" = video ] || die "-i only works with video"
+[ -z "$img" ] || [ -f "$img" ] || die "image not found: $img"
+
+command -v grok >/dev/null || die "grok CLI not installed (rebuild the devbox image)"
+[ -s "${GROK_HOME:-$HOME/.grok}/auth.json" ] \
+  || die "grok is not logged in; ask Anderson to run: docker exec -it -u agent agentenv-devbox grok login --device-auth"
+
+outdir="${outdir:-/workspace/.artifacts/imagine/$(date +%Y-%m-%d)/$(date +%H%M%S)-$$}"
+mkdir -p "$outdir"
+marker="$outdir/.started"; : > "$marker"
+
+if [ "$kind" = image ]; then
+  task="Use your image generation tool (the one behind /imagine) to generate exactly one image of: ${prompt}"
+else
+  if [ -n "$img" ]; then
+    src="source-$(basename "$img")"
+    cp "$img" "$outdir/$src"
+    task="Use your video generation tools (the ones behind /imagine-video) to animate the image file ${src} in the current folder into exactly one video: ${prompt}"
+  else
+    task="Use your video generation tools (the ones behind /imagine-video) to generate exactly one video of: ${prompt}"
+  fi
+fi
+task="${task}
+
+Save the result as a file in the current folder. Do not write code, run other commands or change anything else. Reply with only the file name."
+
+echo "imagine: generating $kind with grok, this can take a few minutes..." >&2
+set +e
+# no API key: an XAI_API_KEY in the environment would switch grok to per-call API billing
+env -u XAI_API_KEY -u GROK_CODE_XAI_API_KEY grok -p "$task" --cwd "$outdir" --output-format json --no-auto-update \
+  --max-turns "${IMAGINE_MAX_TURNS:-12}" --permission-mode bypassPermissions \
+  > "$outdir/grok.json" 2> "$outdir/grok.log"
+status=$?
+set -e
+
+found=0
+while IFS= read -r -d '' f; do
+  echo "$f"; found=1
+done < <(find "$outdir" -type f -newer "$marker" \
+          ! -name grok.json ! -name grok.log ! -name 'source-*' -print0 | sort -z)
+rm -f "$marker"
+
+if [ "$found" = 0 ]; then
+  msg=$(jq -r '.text // .message // empty' "$outdir/grok.json" 2>/dev/null || true)
+  die "no file created (grok exit $status): ${msg:-$(tail -5 "$outdir/grok.log")}"
+fi

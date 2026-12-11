@@ -59,6 +59,17 @@ RUN groupadd -g ${AGENT_GID} agent \
     && mkdir -p /workspace \
     && chown agent:agent /workspace
 
+# Grok Build CLI (xAI's official installer). Used for Grok Imagine (images and
+# videos) on Anderson's SuperGrok subscription, no API key. Installed outside the
+# agent's home so the persistent ~/.grok volume (login, config) does not hide it;
+# updates come with an image rebuild (auto-update is off, see ENV below).
+# GROK_VERSION empty = latest stable.
+ARG GROK_VERSION=
+RUN HOME=/opt/grok bash -c 'curl -fsSL https://x.ai/cli/install.sh | bash -s -- ${GROK_VERSION}' \
+    && ln -s /opt/grok/.grok/bin/grok /usr/local/bin/grok \
+    && chmod -R a+rX /opt/grok \
+    && grok --version
+
 # Claude Code (native installer) as the agent user
 USER agent
 RUN curl -fsSL https://claude.ai/install.sh | bash
@@ -67,7 +78,8 @@ USER root
 ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
     PATH=/home/agent/.local/bin:$PATH \
-    CLAUDE_CONFIG_DIR=/home/agent/.claude
+    CLAUDE_CONFIG_DIR=/home/agent/.claude \
+    GROK_DISABLE_AUTOUPDATER=1
 
 COPY rootfs/ /
 COPY claude/ /opt/agentenv/claude/
