@@ -65,8 +65,11 @@ RUN groupadd -g ${AGENT_GID} agent \
 # updates come with an image rebuild (auto-update is off, see ENV below).
 # GROK_VERSION empty = latest stable.
 ARG GROK_VERSION=
-RUN HOME=/opt/grok bash -c 'curl -fsSL https://x.ai/cli/install.sh | bash -s -- ${GROK_VERSION}' \
-    && ln -s /opt/grok/.grok/bin/grok /usr/local/bin/grok \
+# The installer links grok, agent and gork into a writable folder on PATH; a PATH
+# without /usr/local/bin stops that, so only "grok" gets linked, below.
+RUN HOME=/opt/grok PATH=/usr/bin:/bin \
+      bash -c 'curl -fsSL https://x.ai/cli/install.sh | bash -s -- ${GROK_VERSION}' \
+    && ln -sf /opt/grok/.grok/bin/grok /usr/local/bin/grok \
     && chmod -R a+rX /opt/grok \
     && grok --version
 
