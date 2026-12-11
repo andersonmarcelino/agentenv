@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Grok Imagine (xAI API): images and videos generated in xAI's cloud.
+# Needs XAI_API_KEY (set in .env on the host). Every call costs money.
+#
+#   imagine image "<prompt>" [options]   generate image(s)
+#       -n <1-10>          number of images (default 1)
+#       -a <ratio>         aspect ratio: auto (default), 1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, ...
+#       -r <1k|2k>         resolution (default 1k)
+#       -q <low|medium|auto>  quality (default auto)
+#   imagine video "<prompt>" [options]   generate a video (waits until it is ready)
+#       -d <1-15>          duration in seconds (default 5)
+#       -a <ratio>         aspect ratio (default 16:9; ignored with -i)
+#       -r <480p|720p|1080p>  resolution (default 480p)
+#       -i <file|url>      animate this image (image-to-video)
+#       -s                 silent (no audio)
+#   common options:
+#       -m <model>         override the model (IMAGINE_IMAGE_MODEL / IMAGINE_VIDEO_MODEL)
+#       -o <dir>           output folder (default /workspace/.artifacts/imagine/<date>)
+#
+# Prints the paths of the saved files. A .json with the request sits next to each file.
+set -euo pipefail
+
+API="${XAI_API_BASE:-https://api.x.ai/v1}"
+usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
+die() { echo "imagine: $*" >&2; exit 1; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in image|video) ;; help|-h|--help) usage ;; *) usage 1 ;; esac
+prompt=""
+case "${1:-}" in -*|"") ;; *) prompt="$1"; shift ;; esac
+[ -n "$prompt" ] || [ "$cmd" = video ] || die "missing prompt"
+[ -n "${XAI_API_KEY:-}" ] || die "XAI_API_KEY is not set (ask Anderson to add it to .env)"
+
+n=1; ratio=""; res=""; quality=auto; dur=5; img=""; audio=true; model=""
+outdir="/workspace/.artifacts/imagine/$(date +%Y-%m-%d)"
+while getopts "n:a:r:q:d:i:sm:o:" opt; do
+  case "$opt" in
+    n) n="$OPTARG" ;; a) ratio="$OPTARG" ;; r) res="$OPTARG" ;; q) quality="$OPTARG" ;;
+    d) dur="$OPTARG" ;; i) img="$OPTARG" ;; s) audio=false ;; m) model="$OPTARG" ;;
+    o) outdir="$OPTARG" ;; *) usage 1 ;;
+  esac
+done
+mkdir -p "$outdir"
+stamp="$(date +%H%M%S)-$$"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+api() { # method path [body_file] -> body on stdout, fails with the API's message
+  local code
+  code=$(curl -sS -o "$tmp/resp" -w '%{http_code}' -X "$1" "$API$2" \
+    -H "Authorization: Bearer $XAI_API_KEY" -H "Content-Type: application/json" \
+    ${3:+--data-binary @"$3"}) || die "request to $2 failed"
+  case "$code" in
+    2??) cat "$tmp/resp" ;;
+    *) die "HTTP $code: $(jq -r '.error.message? // .error? // .' "$tmp/resp" 2>/dev/null | head -c 500)" ;;
+  esac
+}
+
+download() { # url dest
+  curl -fsSL --retry 3 -o "$2" "$1" || die "download failed: $1"
+  echo "$2"
+}
+
+ext_of() { # url default
+  local e="${1%%\?*}"; e="${e##*.}"
+  case "$e" in jpg|jpeg|png|webp|mp4|mov|webm) echo "$e" ;; *) echo "$2" ;; esac
+}
+
+if [ "$cmd" = image ]; then
+  model="${model:-${IMAGINE_IMAGE_MODEL:-grok-imagine-image-2.0}}"
+  jq -n --arg m "$model" --arg p "$prompt" --argjson n "$n" --arg a "${ratio:-auto}" \
+        --arg r "${res:-1k}" --arg q "$quality" \
+        '{model:$m, prompt:$p, n:$n, aspect_ratio:$a, resolution:$r, quality:$q, response_format:"url"}' \
+        > "$tmp/req.json"
+  api POST /images/generations "$tmp/req.json" > "$tmp/out.json"
+  i=0
+  while read -r url; do
+    i=$((i + 1))
+    base="$outdir/$stamp-$i"
+    download "$url" "$base.$(ext_of "$url" jpg)"
+    jq --slurpfile out "$tmp/out.json" '. + {revised_prompt: ($out[0].data['"$((i - 1))"'].revised_prompt // null)}' \
+      "$tmp/req.json" > "$base.json"
+  done < <(jq -r '.data[].url' "$tmp/out.json")
+  [ "$i" -gt 0 ] || die "no image in the response: $(head -c 500 "$tmp/out.json")"
+  exit 0
+fi
+
+# video
+[ -n "$prompt" ] || [ -n "$img" ] || die "video needs a prompt, an image (-i) or both"
+model="${model:-${IMAGINE_VIDEO_MODEL:-grok-imagine-video-1.5}}"
+: > "$tmp/image"
+if [ -n "$img" ]; then
+  case "$img" in
+    http://*|https://*|data:*) printf '%s' "$img" > "$tmp/image" ;;
+    *)
+      [ -f "$img" ] || die "image not found: $img"
+      case "${img,,}" in *.png) mime=image/png ;; *.webp) mime=image/webp ;; *) mime=image/jpeg ;; esac
+      { printf 'data:%s;base64,' "$mime"; base64 -w0 "$img"; } > "$tmp/image" ;;
+  esac
+fi
+jq -n --arg m "$model" --arg p "$prompt" --argjson d "$dur" --arg a "${ratio:-16:9}" \
+      --arg r "${res:-480p}" --argjson au "$audio" --rawfile img "$tmp/image" '
+  {model:$m, duration:$d, resolution:$r, generate_audio:$au}
+  + (if $p != "" then {prompt:$p} else {} end)
+  + (if $img != "" then {image:{url:$img}} else {aspect_ratio:$a} end)' > "$tmp/req.json"
+
+id=$(api POST /videos/generations "$tmp/req.json" | jq -r '.request_id // empty')
+[ -n "$id" ] || die "no request_id in the response"
+echo "imagine: video $id queued, waiting..." >&2
+deadline=$(( $(date +%s) + ${IMAGINE_TIMEOUT:-900} ))
+while :; do
+  sleep 5
+  api GET "/videos/$id" > "$tmp/out.json"
+  case "$(jq -r '.status // empty' "$tmp/out.json")" in
+    done) break ;;
+    failed) die "generation failed: $(jq -c '.error // .' "$tmp/out.json" | head -c 500)" ;;
+  esac
+  [ "$(date +%s)" -lt "$deadline" ] || die "timed out; request_id $id (check later with the API)"
+done
+url=$(jq -r '.video.url // empty' "$tmp/out.json")
+[ -n "$url" ] || die "no video URL in the response: $(head -c 500 "$tmp/out.json")"
+base="$outdir/$stamp"
+download "$url" "$base.$(ext_of "$url" mp4)"
+# keep the request without the (possibly huge) inline image
+jq --arg id "$id" --arg src "$img" \
+  'if (.image.url // "" | startswith("data:")) then .image.url = $src else . end + {request_id:$id}' \
+  "$tmp/req.json" > "$base.json"

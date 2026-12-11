@@ -30,6 +30,13 @@ if [ -n "${ANDROID_IP:-}" ]; then
     bad "emulator via adb (may still be booting)"
   fi
 fi
+if [ -z "${XAI_API_KEY:-}" ]; then
+  bad "grok imagine: XAI_API_KEY not set (optional)"
+elif curl -fs -o /dev/null --max-time 10 -H "Authorization: Bearer $XAI_API_KEY" https://api.x.ai/v1/models; then
+  ok "grok imagine (xAI API key accepted)"
+else
+  bad "grok imagine: xAI API rejected the key or is unreachable"
+fi
 
 GIT_HOST="${GIT_HOST:-homelab.andersonmarcelino.com.br}"
 if runuser -u agent -- ssh -o BatchMode=yes -o ConnectTimeout=5 "$GIT_HOST" list-repos >/dev/null 2>&1; then

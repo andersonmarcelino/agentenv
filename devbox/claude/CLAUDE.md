@@ -193,6 +193,22 @@ pending item and carry on.
 Flow: `android connect` → `android install app.apk` → `android ui` to find
 coordinates → `android tap` → `android shot` for evidence.
 
+### Images and videos (Grok Imagine)
+
+This container has no GPU. To create images or videos, use the `imagine` command,
+which calls xAI's Grok Imagine API (see `imagine help`):
+- `imagine image "<prompt>" [-n 4] [-a 16:9] [-r 2k]`
+- `imagine video "<prompt>" [-d 5] [-r 720p] [-i image.png] [-s]` (waits until ready;
+  `-i` animates an image, `-s` makes it silent)
+
+Files land in `/workspace/.artifacts/imagine/<date>/`, each with a `.json` holding the
+request; the command prints their paths. Copy the ones you use into the project.
+
+Every call costs real money (videos are billed per second). Generate only what the
+task asks for: start with one image or a short 480p video, look at the result, then
+refine. No loops or batches beyond what was asked. If `XAI_API_KEY` is not set or the
+API refuses a prompt (moderation), record it as a pending item and carry on.
+
 ### Unity (Android)
 
 The emulator offers no Vulkan (it is turned off so it can render on the GPU), so an

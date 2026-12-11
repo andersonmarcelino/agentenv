@@ -43,6 +43,9 @@ services:
       PLAYWRIGHT_MCP_URL: http://172.30.0.31:8931/mcp
       JOPLIN_MCP_URL: ${JOPLIN_MCP_URL:-}
       JOPLIN_MCP_HEADER: ${JOPLIN_MCP_HEADER:-}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      IMAGINE_IMAGE_MODEL: ${IMAGINE_IMAGE_MODEL:-grok-imagine-image-2.0}
+      IMAGINE_VIDEO_MODEL: ${IMAGINE_VIDEO_MODEL:-grok-imagine-video-1.5}
       UNITY_EMAIL: ${UNITY_EMAIL:-}
       UNITY_PASSWORD: ${UNITY_PASSWORD:-}
     extra_hosts:
