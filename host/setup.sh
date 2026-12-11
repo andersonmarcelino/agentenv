@@ -24,32 +24,13 @@ if [ -n "$KVM_GID_HOST" ]; then
     echo "KVM_GID=$KVM_GID_HOST" >> .env
   fi
 fi
-# nvidia-uvm (CUDA) device major, needed by the fooocus container's cgroup rule.
-# The module is loaded on demand, so load it now and on every boot.
-if command -v nvidia-smi >/dev/null 2>&1; then
-  modprobe nvidia-uvm 2>/dev/null || true
-  echo nvidia-uvm > /etc/modules-load.d/agentenv-nvidia-uvm.conf
-  UVM_MAJOR=$(awk '$2 == "nvidia-uvm" {print $1}' /proc/devices)
-  if [ -n "$UVM_MAJOR" ]; then
-    if grep -q '^NVIDIA_UVM_MAJOR=' .env; then
-      sed -i "s|^NVIDIA_UVM_MAJOR=.*|NVIDIA_UVM_MAJOR=$UVM_MAJOR|" .env
-    else
-      echo "NVIDIA_UVM_MAJOR=$UVM_MAJOR" >> .env
-    fi
-  else
-    echo "WARNING: nvidia-uvm is not loaded; Fooocus will not see the GPU"
-  fi
-fi
 set -a; . ./.env; set +a
 DATA="${AGENTENV_DATA:-/serve/data/agentenv}"
 
-for d in workspace workspace/.artifacts/playwright workspace/.artifacts/fooocus \
-         claude ssh aws docker tailscale browser fooocus; do
+for d in workspace workspace/.artifacts/playwright claude ssh aws docker tailscale browser; do
   mkdir -p "$DATA/$d"
 done
-# uid 1000 is also the "user" account inside the Fooocus image
-chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/aws" "$DATA/browser" \
-  "$DATA/fooocus"
+chown -R 1000:1000 "$DATA/workspace" "$DATA/claude" "$DATA/ssh" "$DATA/aws" "$DATA/browser"
 chmod 700 "$DATA/ssh" "$DATA/aws"
 mkdir -p secrets && chmod 700 secrets
 echo "data in $DATA"

@@ -162,11 +162,9 @@ Test rules:
 | browser | 172.30.0.30 (CDP 9223) | Chromium you drive through the `playwright` MCP |
 | playwright-mcp | 172.30.0.31:8931 | already registered as an MCP |
 | android | 172.30.0.40:5555 | emulator via `adb` / the `android` command |
-| fooocus | 172.30.0.50:7865 | SDXL image generator on the GPU (Gradio UI) |
 | git server | `git@homelab.andersonmarcelino.com.br:git/<repo>.git` | version control |
 
-Anderson watches the browser at `agentenv:13001`, the emulator at `agentenv:16080`
-and Fooocus at `agentenv:17865`.
+Anderson watches the browser at `agentenv:13001` and the emulator at `agentenv:16080`.
 
 ### AWS
 
@@ -194,20 +192,6 @@ use; SwiftShader or llvmpipe means it is rendering on the CPU: record it as a
 pending item and carry on.
 Flow: `android connect` → `android install app.apk` → `android ui` to find
 coordinates → `android tap` → `android shot` for evidence.
-
-### Image generation (Fooocus)
-
-This container has **no GPU** (Sysbox does not pass it through), so do not try to run
-Stable Diffusion, PyTorch with CUDA or `--gpus` sub-containers here. For images, use the
-`fooocus` service, which runs on the host's NVIDIA GPU:
-- Open `http://172.30.0.50:7865` with the `playwright` MCP, type the prompt and click
-  Generate (styles, aspect ratio and presets are under "Advanced").
-- The images are saved to `/workspace/.artifacts/fooocus/<date>/`; copy the ones you
-  use into the project.
-- One image at 1024x1024 takes from about half a minute to a minute; wait for it to
-  finish before generating the next one. The GPU is shared with the emulator.
-- You cannot change the models or the service settings: if something is missing,
-  record it as a pending item.
 
 ### Unity (Android)
 
