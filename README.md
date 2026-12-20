@@ -189,9 +189,9 @@ stalling while nobody is watching:
   deletes it when the report is written; `/workspace/.agent/BLOCKED` is the escape
   hatch when only you can unblock it.
 - `reboot-warning.sh` (PostToolUse) warns the task session 20 minutes before the daily
-  06:00 restart to commit and push a `wip:` commit and write `/workspace/.agent/RESUME`.
-  After the restart, the entrypoint runs `claude-resume-task`, which reopens that
-  session (tmux window `resume`, `agentenv-resume` in the app) and tells it to continue.
+  06:00 restart to push a `wip:` commit, write `/workspace/.agent/RESUME` and schedule
+  a 06:20 reminder in the same session. Remote Control restores the session after the
+  restart and the reminder makes it continue.
 
 ## Day to day
 

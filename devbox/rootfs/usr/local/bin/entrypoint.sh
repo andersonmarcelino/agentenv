@@ -137,12 +137,6 @@ ensure_tmux() {
 }
 ensure_tmux
 
-# a task interrupted by the daily restart comes back in its own window
-if [ -f /workspace/.agent/TASK_OPEN ] && [ -f /workspace/.agent/RESUME ]; then
-  log "resuming the interrupted task"
-  as_agent tmux new-window -d -t claude -n resume -c /workspace /usr/local/bin/claude-resume-task
-fi
-
 log "ready. To watch/interact: docker exec -it -u agent agentenv-devbox tmux attach -t claude"
 
 trap 'log "stopping"; as_agent tmux kill-server 2>/dev/null; pkill dockerd; exit 0' TERM INT
