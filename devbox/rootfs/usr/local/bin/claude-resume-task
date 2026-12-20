@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Reopens the task that was interrupted by the daily devbox restart.
+# Started once by the entrypoint, as the agent user, in the "resume" window of
+# the claude tmux session. Before the restart, reboot-warning.sh told the agent
+# to save its work and write /workspace/.agent/RESUME.
+#
+# The task session comes back as an interactive session with Remote Control,
+# so it shows up in the app as usual, and gets a prompt to carry on.
+
+DIR="${AGENTENV_TASK_DIR:-/workspace/.agent}"
+CREDS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json"
+
+[ -f "$DIR/TASK_OPEN" ] && [ -f "$DIR/RESUME" ] || exit 0
+[ -s "$CREDS" ] || { echo "claude-resume-task: not logged in, skipping"; exit 0; }
+
+session=$(cat "$DIR/owner" 2>/dev/null)
+# the Stop hook claims the session again on its first stop
+rm -f "$DIR/owner" "$DIR/stops"
+
+prompt="The devbox restarted at the daily restart and your task was interrupted. Read /workspace/.agent/RESUME, delete it, check git status in each repo it lists, and continue the task from where it stopped, to the end (rule zero in CLAUDE.md)."
+
+cd /workspace || exit 1
+echo "[claude-resume-task $(date '+%F %T')] resuming ${session:-a new session}"
+if [ -n "$session" ]; then
+  exec claude --resume "$session" --remote-control "${RC_NAME:-agentenv}-resume" \
+    --permission-mode bypassPermissions "$prompt"
+fi
+exec claude --remote-control "${RC_NAME:-agentenv}-resume" \
+  --permission-mode bypassPermissions "$prompt"

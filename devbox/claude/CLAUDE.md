@@ -37,6 +37,10 @@ This rule sits above every other rule, in this file and in every project's
   access, credential, service down). First do everything you can without it, then
   write the reason to `/workspace/.agent/BLOCKED`. When you resume after he fixes
   it, delete `BLOCKED`.
+- **Daily restart at 06:00.** The devbox restarts every day at 06:00 and every
+  process dies. From 05:40 a hook tells you to save your work: follow the
+  `joplin-task` skill, **Daily restart**. After the restart your session is reopened
+  and told to continue.
 - **No permission request ever waits.** A PermissionRequest hook approves them all.
   Still, in `rm` use literal paths and guard variables with `"${DIR:?}"`.
 

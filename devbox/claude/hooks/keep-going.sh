@@ -10,6 +10,9 @@
 # The first session that tries to stop after TASK_OPEN appears becomes its
 # owner, so ordinary conversations in other Remote Control sessions are not
 # affected.
+#
+# /workspace/.agent/RESUME (work saved for the daily restart) also lets the
+# turn end.
 set -u
 
 DIR="${AGENTENV_TASK_DIR:-/workspace/.agent}"
@@ -24,10 +27,12 @@ session=$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)
 
 if [ ! -f "$OPEN" ]; then
   # no open task: clean leftovers and let the turn end normally
-  rm -f "$OWNER" "$COUNT" "$BLOCKED"
+  rm -f "$OWNER" "$COUNT" "$BLOCKED" "$DIR/RESUME" "$DIR"/restart-warned-*
   exit 0
 fi
 [ -f "$BLOCKED" ] && exit 0
+# work saved for the daily restart (see reboot-warning.sh): may stop
+[ -f "$DIR/RESUME" ] && exit 0
 
 if [ -s "$OWNER" ]; then
   [ "$(cat "$OWNER")" = "$session" ] || exit 0

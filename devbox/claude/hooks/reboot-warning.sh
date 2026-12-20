@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# PostToolUse hook: warn the agent before the daily devbox restart.
+#
+# The devbox restarts every day at 06:00 (AGENTENV_RESTART_AT). From
+# AGENTENV_WARN_MINUTES before that, the first tool call of a session with an
+# open task gets an instruction to save its work and write
+# /workspace/.agent/RESUME. After the restart, the entrypoint reopens the task
+# session and tells it to read RESUME and carry on.
+set -u
+
+DIR="${AGENTENV_TASK_DIR:-/workspace/.agent}"
+RESTART_AT="${AGENTENV_RESTART_AT:-06:00}"
+WARN_MINUTES="${AGENTENV_WARN_MINUTES:-20}"
+
+cat >/dev/null
+[ -f "$DIR/TASK_OPEN" ] || exit 0
+[ -f "$DIR/RESUME" ] && exit 0
+
+now=$(date +%s)
+restart=$(date -d "today $RESTART_AT" +%s) || exit 0
+[ "$now" -ge $((restart - WARN_MINUTES * 60)) ] && [ "$now" -lt "$restart" ] || exit 0
+
+flag="$DIR/restart-warned-$(date +%F)"
+[ -f "$flag" ] && exit 0
+touch "$flag"
+
+msg="The devbox restarts at $RESTART_AT, in less than $WARN_MINUTES minutes, and every running process dies with it. Save your work now, before anything else: 1) let the current command finish, but start nothing long (no full test suite, build or render); 2) commit what is in progress, even if red, as 'wip: <step>' on the feature branch and push it; 3) write /workspace/.agent/RESUME with the feature file path, the repos and branches, the plan step you are on, exactly what is done and what is not, and the next command to run. Keep /workspace/.agent/TASK_OPEN. Then you may end your turn: after the restart this session is reopened and told to read RESUME and continue."
+jq -n --arg m "$msg" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $m}}'

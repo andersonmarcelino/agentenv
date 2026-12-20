@@ -188,6 +188,10 @@ stalling while nobody is watching:
   `/workspace/.agent/TASK_OPEN` exists. The agent creates it when a task starts and
   deletes it when the report is written; `/workspace/.agent/BLOCKED` is the escape
   hatch when only you can unblock it.
+- `reboot-warning.sh` (PostToolUse) warns the task session 20 minutes before the daily
+  06:00 restart to commit and push a `wip:` commit and write `/workspace/.agent/RESUME`.
+  After the restart, the entrypoint runs `claude-resume-task`, which reopens that
+  session (tmux window `resume`, `agentenv-resume` in the app) and tells it to continue.
 
 ## Day to day
 
