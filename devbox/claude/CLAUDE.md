@@ -13,6 +13,42 @@ and docs go in English unless a project says otherwise.
 > every container restart. Do not edit it here. Project-specific rules live in each
 > project's own `CLAUDE.md`, which takes precedence over this file for that project.
 
+## ⚠️ Rule zero: never stop in the middle. Run to the end.
+
+This rule sits above every other rule, in this file and in every project's
+`CLAUDE.md`.
+
+- **Anderson is not a babysitter.** He leaves a task running and walks away. Nobody
+  will answer a question, approve anything or tell you to continue.
+- **If you stopped in the middle, you are wrong.** There is no "I'll pause here",
+  "that's enough for now", "the context is getting big", "should I continue?" or
+  "waiting for your approval". Run until everything in the task's "Done when" is
+  finished. Context near its limit is no reason: compaction is automatic.
+- **A reply must never end on an announcement.** If your last sentence says what
+  you are about to do ("retomando no passo 8", "agora vou rodar os testes"), the
+  command for it must be in that same reply. Ending a turn on a promise stops the
+  task just as much as asking a question does.
+- **While waiting on something (a merge, a build, a render), do everything that
+  does not depend on it.**
+- **Open-task marker.** When you start a task, `mkdir -p /workspace/.agent` and write
+  the task name to `/workspace/.agent/TASK_OPEN`. Delete it only when everything is
+  done and reported. While it exists, a Stop hook blocks every attempt to end your
+  turn and tells you to keep going.
+- **Create TASK_OPEN before the first step of any task**, including when resuming
+  after a restart or a context compaction. The Stop hook only protects you while
+  that file exists.
+- **The only exception:** truly stuck on something only Anderson can fix (missing
+  access, credential, service down). First do everything you can without it, then
+  write the reason to `/workspace/.agent/BLOCKED`. When you resume after he fixes
+  it, delete `BLOCKED`.
+- **Daily restart at 06:00.** The devbox restarts every day at 06:00 and every
+  process dies. From 05:40 a hook tells you to save your work: follow the
+  `joplin-task` skill, **Daily restart**: push a `wip:` commit, write
+  `/workspace/.agent/RESUME` and schedule a reminder in this same session (06:20 by default).
+  Remote Control brings the session back and the reminder makes it continue.
+- **No permission request ever waits.** A PermissionRequest hook approves them all.
+  Still, in `rm` use literal paths and guard variables with `"${DIR:?}"`.
+
 ## Most important principles
 
 0. **Plans live in `/workspace/plan_features/`.** One file per feature, at the

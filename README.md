@@ -179,6 +179,20 @@ comes up on boot.
 The agent's rules are in `devbox/claude/CLAUDE.md`; the skills
 (`plan-feature`, `joplin-task`) are in `devbox/claude/skills/`.
 
+Two hooks (`devbox/claude/hooks/`, registered in `settings.json`) keep a task from
+stalling while nobody is watching:
+
+- `allow-all.sh` (PermissionRequest) approves every permission request, including the
+  critical-path removals that `bypassPermissions` still asks about.
+- `keep-going.sh` (Stop) blocks the agent from ending its turn while
+  `/workspace/.agent/TASK_OPEN` exists. The agent creates it when a task starts and
+  deletes it when the report is written; `/workspace/.agent/BLOCKED` is the escape
+  hatch when only you can unblock it.
+- `reboot-warning.sh` (PostToolUse) warns the task session 20 minutes before the daily
+  06:00 restart to push a `wip:` commit, write `/workspace/.agent/RESUME` and schedule
+  a 06:20 reminder in the same session. Remote Control restores the session after the
+  restart and the reminder makes it continue.
+
 ## Day to day
 
 | I want to | Command (on the host) |
@@ -211,7 +225,7 @@ The emulator's data lives in the named Docker volume `agentenv-android-data`.
 devbox/              parent container image
   Dockerfile
   rootfs/            scripts (entrypoint, claude-loop, android, unity-build, ...)
-  claude/            CLAUDE.md, settings.json and skills installed for the agent
+  claude/            CLAUDE.md, settings.json, hooks and skills installed for the agent
 android/             emulator image: budtmo/docker-android + VirtualGL (GPU)
 host/                scripts to run on the host (sysbox, setup, git)
 docs/                Joplin, Unity

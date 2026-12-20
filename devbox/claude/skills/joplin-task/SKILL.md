@@ -46,6 +46,9 @@ Three moments: **Start**, **Finish**, **Merge**.
 
 ## Start
 
+0. **Open the task:** `mkdir -p /workspace/.agent` and write the note title to
+   `/workspace/.agent/TASK_OPEN` (see rule zero in `CLAUDE.md`). From here until
+   Finish, you do not stop.
 1. **Find the note.** Search by the words Anderson used (`search_notes`), or list
    `**Pŕoximas Tarefas` when he says "the next task". If more than one note matches,
    pick the one that fits his words best (then the most recently updated) and record
@@ -133,8 +136,46 @@ verification is done:
      `data_base64`. Long base64 gets corrupted, so shrink the image first with
      `evidence-shrink <file>` and keep it small; check the result with
      `download_attachment`.
-4. Tell Anderson, in Portuguese, that the task is done and waiting for his approval
+4. **Close the task:** `rm -f /workspace/.agent/TASK_OPEN /workspace/.agent/BLOCKED /workspace/.agent/RESUME`.
+   Only now may your turn end.
+5. Tell Anderson, in Portuguese, that the task is done and waiting for his approval
    in Joplin, with one line on what changed.
+
+## Daily restart
+
+The devbox restarts every day at 06:00 and every running process dies with it
+(tests, builds, renders, your session). From 05:40, the first tool call of the task
+session gets a warning from a hook. When it arrives, save the task before anything
+else:
+
+1. Let the current command finish, but start nothing long (no full test suite,
+   build or render) until the restart.
+2. Commit what is in progress, even if red, as `wip: <step>` on the feature branch,
+   and push it. Nothing may exist only in the working tree.
+3. Write `/workspace/.agent/RESUME`:
+
+   ```
+   Feature file: /workspace/plan_features/<slug>.md
+   Repos: <repo> (feat/<slug>), ...
+   Step: <plan step you are on>
+   Done: <what is finished in this step>
+   Not done: <what is left in this step>
+   Next command: <the exact command to run first>
+   Running when saved: <long jobs that will be killed and must be run again>
+   ```
+
+4. **Schedule a reminder in this same session for the time the warning gives**
+   (06:20 by default), with the scheduling tool
+   you have for reminders/wakeups (never a new session), with the text: "read
+   /workspace/.agent/RESUME, delete it and continue the task to the end".
+5. Keep `TASK_OPEN`. You may now end your turn (the Stop hook lets you while
+   `RESUME` exists).
+
+After the restart, Remote Control brings this session back by itself, idle. The
+reminder wakes it up. Then: read `RESUME`, delete it, recreate `TASK_OPEN` if
+it is missing, run `git status` in each repo, re-run whatever was killed, and carry
+on with the plan. A `wip:` commit is fine to leave in the history, or fold it into
+the step's commit if the step is still yours to finish.
 
 ## Merge
 
