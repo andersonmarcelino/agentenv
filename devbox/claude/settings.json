@@ -2,22 +2,5 @@
   "permissions": {
     "defaultMode": "bypassPermissions"
   },
-  "skipDangerousModePermissionPrompt": true,
-  "hooks": {
-    "PermissionRequest": [
-      {
-        "matcher": "*",
-        "hooks": [
-          { "type": "command", "command": "/opt/agentenv/claude/hooks/allow-all.sh" }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          { "type": "command", "command": "/opt/agentenv/claude/hooks/keep-going.sh" }
-        ]
-      }
-    ]
-  }
+  "skipDangerousModePermissionPrompt": true
 }

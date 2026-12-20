@@ -46,9 +46,6 @@ Three moments: **Start**, **Finish**, **Merge**.
 
 ## Start
 
-0. **Open the task:** `mkdir -p /workspace/.agent` and write the note title to
-   `/workspace/.agent/TASK_OPEN` (see rule zero in `CLAUDE.md`). From here until
-   Finish, you do not stop.
 1. **Find the note.** Search by the words Anderson used (`search_notes`), or list
    `**Pŕoximas Tarefas` when he says "the next task". If more than one note matches,
    pick the one that fits his words best (then the most recently updated) and record
@@ -136,9 +133,7 @@ verification is done:
      `data_base64`. Long base64 gets corrupted, so shrink the image first with
      `evidence-shrink <file>` and keep it small; check the result with
      `download_attachment`.
-4. **Close the task:** `rm -f /workspace/.agent/TASK_OPEN /workspace/.agent/BLOCKED`.
-   Only now may your turn end.
-5. Tell Anderson, in Portuguese, that the task is done and waiting for his approval
+4. Tell Anderson, in Portuguese, that the task is done and waiting for his approval
    in Joplin, with one line on what changed.
 
 ## Merge

@@ -13,33 +13,6 @@ and docs go in English unless a project says otherwise.
 > every container restart. Do not edit it here. Project-specific rules live in each
 > project's own `CLAUDE.md`, which takes precedence over this file for that project.
 
-## ⚠️ Rule zero: never stop in the middle. Run to the end.
-
-This rule sits above every other rule, in this file and in every project's
-`CLAUDE.md`.
-
-- **Anderson is not a babysitter.** He leaves a task running and walks away. Nobody
-  will answer a question, approve anything or tell you to continue.
-- **If you stopped in the middle, you are wrong.** There is no "I'll pause here",
-  "that's enough for now", "the context is getting big", "should I continue?" or
-  "waiting for your approval". Run until everything in the task's "Done when" is
-  finished. Context near its limit is no reason: compaction is automatic.
-- **Never announce the next step without running it.** A reply that only says
-  "moving on to step 8" ends your turn and the task sits idle until Anderson comes
-  back. Write the sentence and the command in the same reply.
-- **While waiting on something (a merge, a build, a render), do everything that
-  does not depend on it.**
-- **Open-task marker.** When you start a task, `mkdir -p /workspace/.agent` and write
-  the task name to `/workspace/.agent/TASK_OPEN`. Delete it only when everything is
-  done and reported. While it exists, a Stop hook blocks every attempt to end your
-  turn and tells you to keep going.
-- **The only exception:** truly stuck on something only Anderson can fix (missing
-  access, credential, service down). First do everything you can without it, then
-  write the reason to `/workspace/.agent/BLOCKED`. When you resume after he fixes
-  it, delete `BLOCKED`.
-- **No permission request ever waits.** A PermissionRequest hook approves them all.
-  Still, in `rm` use literal paths and guard variables with `"${DIR:?}"`.
-
 ## Most important principles
 
 0. **Plans live in `/workspace/plan_features/`.** One file per feature, at the
