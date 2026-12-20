@@ -24,15 +24,19 @@ This rule sits above every other rule, in this file and in every project's
   "that's enough for now", "the context is getting big", "should I continue?" or
   "waiting for your approval". Run until everything in the task's "Done when" is
   finished. Context near its limit is no reason: compaction is automatic.
-- **Never announce the next step without running it.** A reply that only says
-  "moving on to step 8" ends your turn and the task sits idle until Anderson comes
-  back. Write the sentence and the command in the same reply.
+- **A reply must never end on an announcement.** If your last sentence says what
+  you are about to do ("retomando no passo 8", "agora vou rodar os testes"), the
+  command for it must be in that same reply. Ending a turn on a promise stops the
+  task just as much as asking a question does.
 - **While waiting on something (a merge, a build, a render), do everything that
   does not depend on it.**
 - **Open-task marker.** When you start a task, `mkdir -p /workspace/.agent` and write
   the task name to `/workspace/.agent/TASK_OPEN`. Delete it only when everything is
   done and reported. While it exists, a Stop hook blocks every attempt to end your
   turn and tells you to keep going.
+- **Create TASK_OPEN before the first step of any task**, including when resuming
+  after a restart or a context compaction. The Stop hook only protects you while
+  that file exists.
 - **The only exception:** truly stuck on something only Anderson can fix (missing
   access, credential, service down). First do everything you can without it, then
   write the reason to `/workspace/.agent/BLOCKED`. When you resume after he fixes
