@@ -44,7 +44,7 @@ This rule sits above every other rule, in this file and in every project's
 - **Daily restart at 06:00.** The devbox restarts every day at 06:00 and every
   process dies. From 05:40 a hook tells you to save your work: follow the
   `joplin-task` skill, **Daily restart**: push a `wip:` commit, write
-  `/workspace/.agent/RESUME` and schedule a reminder in this same session for 06:20.
+  `/workspace/.agent/RESUME` and schedule a reminder in this same session (06:20 by default).
   Remote Control brings the session back and the reminder makes it continue.
 - **No permission request ever waits.** A PermissionRequest hook approves them all.
   Still, in `rm` use literal paths and guard variables with `"${DIR:?}"`.

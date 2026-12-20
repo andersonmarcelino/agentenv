@@ -164,14 +164,15 @@ else:
    Running when saved: <long jobs that will be killed and must be run again>
    ```
 
-4. **Schedule a reminder in this same session for 06:20**, with the scheduling tool
+4. **Schedule a reminder in this same session for the time the warning gives**
+   (06:20 by default), with the scheduling tool
    you have for reminders/wakeups (never a new session), with the text: "read
    /workspace/.agent/RESUME, delete it and continue the task to the end".
 5. Keep `TASK_OPEN`. You may now end your turn (the Stop hook lets you while
    `RESUME` exists).
 
 After the restart, Remote Control brings this session back by itself, idle. The
-06:20 reminder wakes it up. Then: read `RESUME`, delete it, recreate `TASK_OPEN` if
+reminder wakes it up. Then: read `RESUME`, delete it, recreate `TASK_OPEN` if
 it is missing, run `git status` in each repo, re-run whatever was killed, and carry
 on with the plan. A `wip:` commit is fine to leave in the history, or fold it into
 the step's commit if the step is still yours to finish.
